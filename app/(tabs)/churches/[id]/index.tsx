@@ -1003,6 +1003,19 @@ export default function ChurchDetailScreen() {
             </View>
           </View>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="공동체 성경읽기"
+          onPress={() => router.push({ pathname: '/church-reading', params: { id: churchId } } as never)}
+          className="mb-4 flex-row items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 active:opacity-70 dark:border-emerald-900 dark:bg-emerald-950"
+        >
+          <AppIcon name="book-outline" tone="community" size={26} />
+          <View className="flex-1">
+            <Text className="text-base font-bold text-emerald-900 dark:text-emerald-100">공동체 성경읽기</Text>
+            <Text className="mt-1 text-xs text-emerald-800 dark:text-emerald-200">내 읽기표 · 말씀 미션과 묵상 · 부서 현황</Text>
+          </View>
+          <AppIcon name="chevron-forward" tone="community" size={18} />
+        </Pressable>
         <View className="mb-4 flex-row rounded-2xl bg-gray-200 p-1 dark:bg-gray-800">
           {([
             { key: 'members', icon: 'people-outline' },

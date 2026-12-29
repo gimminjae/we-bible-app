@@ -7,3 +7,8 @@ import_map = "./functions/deno.json"
 [functions.community-attachment-cleanup]
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.church-reading]
+# The handler verifies the bearer token via Auth.getUser before any DB access.
+verify_jwt = false
+import_map = "./functions/deno.json"

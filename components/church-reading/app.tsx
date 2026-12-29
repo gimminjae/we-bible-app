@@ -1,0 +1,497 @@
+import { newRequestId } from "./request-id";
+
+import {
+  isSuper,
+  permissions,
+} from "@/supabase/functions/_shared/reading/access";
+import { PersonalRankings } from "./personal-rankings";
+import { useEffect, useState, useRef, useCallback } from "react";
+import {
+  BookOpen,
+  House,
+  ChevronLeft,
+  ChartNoAxesColumn,
+  Users,
+  UserRound,
+  Settings2,
+  CalendarDays,
+  LoaderCircle,
+  CheckCircle2,
+  RotateCw,
+} from "lucide-react";
+import type { Dashboard } from "@/supabase/functions/_shared/reading/common";
+import {
+  request,
+  type Bridge,
+  Select,
+  Context,
+  Dialog,
+  Avatar,
+  message,
+  Problem,
+  type View,
+  type ModalData,
+  type ChangeResult,
+} from "./ui";
+import { ScreenCache, screenRequest } from "./screen-cache";
+import { Home, Ranking, Departments } from "./overview";
+import { CommentStats } from "./comment-stats";
+import { Mission } from "./mission";
+import { Wardrobe } from "./wardrobe";
+import { Plans } from "./plans";
+import { Reading } from "./reading";
+import { Admin, Profile } from "./admin";
+const routes = [
+  ["/", "홈", House],
+  ["/reading", "내 읽기표", BookOpen],
+  ["/plans", "계획", CalendarDays],
+  ["/rankings", "순위", ChartNoAxesColumn],
+  ["/departments", "부서", Users],
+  ["/me", "내 정보", UserRound],
+  ["/admin", "관리", Settings2],
+] as const;
+
+type Props = {
+  doc: Document;
+  churchName: string;
+  invoke: Bridge;
+  pickPhoto: () => Promise<string | null>;
+  onExit: () => Promise<void>;
+  back: number;
+  resume: number;
+};
+export default function ReadingApp({
+  doc,
+  churchName,
+  invoke,
+  pickPhoto,
+  onExit,
+  back,
+  resume,
+}: Props) {
+  const [data, set] = useState<Dashboard | null>(null);
+  const [view, setView] = useState<View>({ path: "/" });
+  const [error, fail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [modal, open] = useState<ModalData | null>(null);
+  const [toast, notify] = useState("");
+  const [pending, setPending] = useState<View | null>(null);
+  const [cache] = useState(() => new ScreenCache());
+  const lock = useRef(false);
+  const draftRef = useRef<{
+    owner: string;
+    year: number;
+    me: string;
+    path: string;
+  } | null>(null);
+  const sequence = useRef(0);
+  const bridge = useRef(invoke);
+  useEffect(() => {
+    bridge.current = invoke;
+  }, [invoke]);
+  const display = useCallback(
+    (v: View, d: Dashboard) => {
+      cache.remember(v, d);
+      set(d);
+      setView(v);
+      setPending(null);
+      fail("");
+    },
+    [cache],
+  );
+  const handleError = useCallback(
+    (e: unknown) => {
+      if (e instanceof Problem && [401, 403].includes(e.status)) {
+        cache.clear();
+        set(null);
+        open(null);
+      }
+      setPending(null);
+      fail(message(e));
+    },
+    [cache],
+  );
+  const refresh = useCallback(
+    async (v: View, fresh = false) => {
+      const generation = ++sequence.current;
+      const hit = fresh ? undefined : cache.get(v);
+      if (hit) {
+        set(hit);
+        setView(v);
+        fail("");
+        setPending(null);
+        return;
+      }
+      setPending(v);
+      try {
+        const result = await request<Dashboard>(
+          bridge.current,
+          screenRequest(v, cache.current),
+        );
+        if (generation === sequence.current) display(v, result);
+      } catch (e) {
+        if (generation === sequence.current) handleError(e);
+      }
+    },
+    [cache, display, handleError],
+  );
+  const history = useRef<View[]>([]);
+  const move = (v: View, replace = false) => {
+    if (!replace && v.path !== view.path) history.current.push(view);
+    if (history.current.length > 40) history.current.shift();
+    open(null);
+    doc.defaultView?.scrollTo(0, 0);
+    if (
+      v.draft &&
+      v.path === "/reading" &&
+      view.path === v.path &&
+      !view.sheet &&
+      data &&
+      v.year === data.year &&
+      (v.member || data.me.id) === data.owner.id
+    ) {
+      ++sequence.current;
+      setPending(null);
+      setView(v);
+      return;
+    }
+    void refresh(v);
+  };
+  function guard(action: () => void, v?: View) {
+    if (busy || lock.current) return;
+    const draft = draftRef.current;
+    if (
+      !draft ||
+      (v &&
+        (v.path === "/reading" || v.path === "/mission") &&
+        v.path === draft.path &&
+        (v.member || draft.me) === draft.owner &&
+        v.year === draft.year)
+    )
+      return action();
+    open({
+      title: "저장하지 않은 내용이 있어요",
+      label: "저장하지 않고 이동",
+      danger: true,
+      content: "작성 중인 내용과 저장 전 변경 사항을 버리고 이동할까요?",
+      onSubmit: async () => {
+        draftRef.current = null;
+        action();
+      },
+    });
+  }
+  const go = (path: string, opts: Partial<View> = {}) => {
+    const v = { year: data?.year, ...opts, path };
+    guard(() => move(v), v);
+  };
+  function exit() {
+    guard(() => void onExit());
+  }
+  function previous() {
+    if (modal) {
+      if (!busy) open(null);
+      return;
+    }
+    if (!history.current.length || view.path === "/") return exit();
+    guard(() => move(history.current.pop()!, true));
+  }
+  const reload = async () => {
+    cache.invalidate();
+    await refresh(view, true);
+  };
+  useEffect(() => {
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (alive) return refresh({ path: "/" });
+    });
+    return () => {
+      alive = false;
+      cache.clear();
+    };
+  }, [refresh, cache]);
+  const lastBack = useRef(back),
+    lastResume = useRef(resume);
+  useEffect(() => {
+    if (lastBack.current !== back) {
+      lastBack.current = back;
+      previous();
+    }
+    if (lastResume.current !== resume) {
+      lastResume.current = resume;
+      cache.invalidate();
+      if (!lock.current && !draftRef.current && !modal)
+        void refresh(view, true);
+    }
+  });
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(
+      () => notify(""),
+      toast.includes("회수") ? 5500 : 2800,
+    );
+    return () => clearTimeout(timer);
+  }, [toast]);
+  async function run(f: () => Promise<unknown>) {
+    if (lock.current) return;
+    lock.current = true;
+    setBusy(true);
+    fail("");
+    try {
+      await f();
+    } catch (e) {
+      handleError(e);
+    } finally {
+      lock.current = false;
+      setBusy(false);
+    }
+  }
+  async function save(
+    command: object,
+    reason?: string,
+    requestId: string = newRequestId(),
+    afterSave?: View,
+  ) {
+    const dest = afterSave ?? view;
+    const generation = ++sequence.current;
+    const submit = () =>
+      request<{ result: ChangeResult; state: Dashboard }>(
+        bridge.current,
+        screenRequest(dest, data, true),
+        { command, reason, requestId },
+      );
+    let response;
+    try {
+      response = await submit();
+    } catch (e) {
+      if (e instanceof TypeError) response = await submit();
+      else {
+        if (e instanceof Problem && [401, 403].includes(e.status))
+          handleError(e);
+        throw e;
+      }
+    }
+    cache.invalidate();
+    if (generation === sequence.current) {
+      display(dest, response.state);
+      notify("저장했습니다.");
+    }
+    return response.result;
+  }
+  if (!data)
+    return (
+      <div className="loading">
+        {error ? (
+          <>
+            <p role="alert">{error}</p>
+            <button
+              className="btn"
+              onClick={() => void refresh({ path: "/" }, true)}
+            >
+              다시 시도
+            </button>
+            <button className="link" onClick={() => void onExit()}>
+              공동체로 돌아가기
+            </button>
+          </>
+        ) : (
+          <>
+            <LoaderCircle className="animate-spin" />
+            성경읽기를 불러오고 있어요.
+          </>
+        )}
+      </div>
+    );
+  const me = data.me;
+  const nav = routes.filter(
+    ([p]) =>
+      (p !== "/admin" || me.admin) &&
+      (p !== "/rankings" || permissions(me).teams) &&
+      (p !== "/departments" || permissions(me).departments),
+  );
+  return (
+    <Context.Provider
+      value={{
+        data,
+        view,
+        draftRef,
+        go,
+        reload,
+        open,
+        busy,
+        notify,
+        save,
+        run,
+        exit,
+        doc,
+        pickPhoto,
+      }}
+    >
+      <header>
+        <div className="wrap top">
+          <button
+            className="readerBack"
+            aria-label={view.path === "/" ? "공동체로 돌아가기" : "이전 화면"}
+            onClick={previous}
+          >
+            <ChevronLeft size={21} />
+            <span>
+              <small>{churchName}</small>
+              <b>공동체 성경읽기</b>
+            </span>
+          </button>
+          <nav>
+            {nav.map(([path, label, Icon]) => (
+              <button
+                key={path}
+                onClick={() => go(path)}
+                aria-current={
+                  path === (pending ?? view).path ||
+                  (path === "/me" && (pending ?? view).path === "/avatar") ||
+                  (path === "/plans" &&
+                    (pending ?? view).path === "/mission") ||
+                  (path === "/rankings" &&
+                    (pending ?? view).path === "/personal-rankings") ||
+                  (path === "/departments" &&
+                    (pending ?? view).path === "/comment-stats")
+                    ? "page"
+                    : undefined
+                }
+              >
+                <Icon size={19} />
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="tools">
+            {view.path !== "/avatar" && (
+              <div className="year">
+                <CalendarDays size={17} />
+                <Select
+                  aria-label="연도"
+                  value={pending?.year ?? data.year}
+                  onChange={(e) =>
+                    go(view.path === "/mission" ? "/plans" : view.path, {
+                      ...(view.path === "/comment-stats" ? view : {}),
+                      year: Number(e.target.value),
+                    })
+                  }
+                >
+                  {data.years.map((y) => (
+                    <option key={y.year} value={y.year}>
+                      {y.year}년{y.closed ? " · 마감" : ""}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
+            <button aria-label="내 프로필" onClick={() => go("/me")}>
+              <Avatar who={me} size={37} />
+            </button>
+          </div>
+        </div>
+      </header>
+      {pending && (
+        <div className="wrap page pagePending" role="status">
+          <div className="between">
+            <strong>
+              {pending.path === "/avatar"
+                ? "아바타 꾸미기"
+                : pending.path === "/mission"
+                  ? "말씀 미션"
+                  : pending.path === "/personal-rankings"
+                    ? "개인별 순위"
+                    : pending.path === "/comment-stats"
+                      ? "묵상 댓글 집계"
+                      : (routes.find(([path]) => path === pending.path)?.[1] ??
+                        "홈")}
+            </strong>
+            <span className="muted">불러오는 중</span>
+          </div>
+          <div aria-hidden="true" className="card pad">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div aria-hidden="true" className="card pad">
+            <i />
+            <i />
+          </div>
+        </div>
+      )}
+      <main
+        hidden={!!pending}
+        className="wrap page"
+        key={
+          view.path === "/comment-stats" || view.path === "/personal-rankings"
+            ? [view.path, data.me.id, view.department].join(":")
+            : view.path === "/reading" || view.path === "/mission"
+              ? [view.path, data.me.id, data.owner.id, data.year].join(":")
+              : [
+                  view.path,
+                  view.sheet,
+                  view.department,
+                  view.member,
+                  view.chapter,
+                  data.year,
+                ].join(":")
+        }
+      >
+        {error && (
+          <div className="alert between" role="alert">
+            {error}
+            <button onClick={() => fail("")}>닫기</button>
+          </div>
+        )}
+        {view.path === "/avatar" ? (
+          <Wardrobe />
+        ) : view.path === "/reading" ? (
+          <Reading />
+        ) : view.path === "/personal-rankings" && isSuper(me) ? (
+          <PersonalRankings />
+        ) : view.path === "/comment-stats" &&
+          permissions(me).statistics !== "none" ? (
+          <CommentStats />
+        ) : view.path === "/mission" ? (
+          <Mission />
+        ) : view.path === "/plans" ? (
+          <Plans />
+        ) : view.path === "/rankings" ? (
+          <Ranking />
+        ) : view.path === "/departments" ? (
+          <Departments />
+        ) : view.path === "/me" ? (
+          <Profile />
+        ) : view.path === "/admin" && me.admin ? (
+          <Admin />
+        ) : (
+          <Home />
+        )}
+        <footer>
+          <span>{churchName}</span>
+          <button onClick={() => void run(reload)}>
+            <RotateCw size={14} />
+            {new Date(data.updated).toLocaleTimeString("ko-KR", {
+              timeZone: "Asia/Seoul",
+              hour: "2-digit",
+              minute: "2-digit",
+            })}{" "}
+            기준
+          </button>
+        </footer>
+      </main>
+      {modal && <Dialog config={modal} />}
+      {busy && !modal && (
+        <div className="saving" role="status">
+          <LoaderCircle size={18} className="animate-spin" />
+          처리 중
+        </div>
+      )}
+      {toast && (
+        <div role="status" className="toast">
+          <CheckCircle2 size={19} />
+          {toast}
+        </div>
+      )}
+    </Context.Provider>
+  );
+}
