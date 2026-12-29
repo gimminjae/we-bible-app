@@ -1,4 +1,7 @@
 "use dom";
+import type { AppLanguage } from "@/utils/app-settings-storage";
+import { copyFor } from "@/utils/copy";
+import { DomLanguage, useCopy } from "@/utils/dom-language";
 
 import {
   createContext,
@@ -35,6 +38,7 @@ const Images = createContext<Record<string, ImageState>>({});
 function ImageView(
   { node, editor, getPos, deleteNode, selected }: NodeViewProps,
 ) {
+  const tr = useCopy();
   const images = useContext(Images);
   const item = images[String(node.attrs.attachmentId)];
   function move(direction: -1 | 1) {
@@ -65,13 +69,13 @@ function ImageView(
         ? (
           <img
             src={item.url}
-            alt={String(node.attrs.alt ?? "첨부 이미지")}
+            alt={String(node.attrs.alt || tr("첨부 이미지"))}
             draggable={false}
           />
         )
         : (
           <div className="image-placeholder">
-            {item?.status ?? "이미지를 불러오는 중입니다."}
+            {item?.status ?? tr("이미지를 불러오는 중입니다.")}
           </div>
         )}
       {editor.isEditable
@@ -79,32 +83,32 @@ function ImageView(
           <div className="image-actions" contentEditable={false}>
             <span
               data-drag-handle
-              title="이미지 드래그하여 이동"
-              aria-label="이미지 드래그하여 이동"
+              title={tr("이미지 드래그하여 이동")}
+              aria-label={tr("이미지 드래그하여 이동")}
             >
               <EditorIcon name="grip" />
             </span>
             <button
               type="button"
               onClick={() => move(-1)}
-              aria-label="이미지 위로 이동"
-              title="이미지 위로 이동"
+              aria-label={tr("이미지 위로 이동")}
+              title={tr("이미지 위로 이동")}
             >
               <EditorIcon name="arrowUp" />
             </button>
             <button
               type="button"
               onClick={() => move(1)}
-              aria-label="이미지 아래로 이동"
-              title="이미지 아래로 이동"
+              aria-label={tr("이미지 아래로 이동")}
+              title={tr("이미지 아래로 이동")}
             >
               <EditorIcon name="arrowDown" />
             </button>
             <button
               type="button"
               onClick={deleteNode}
-              aria-label="이미지 삭제"
-              title="이미지 삭제"
+              aria-label={tr("이미지 삭제")}
+              title={tr("이미지 삭제")}
             >
               <EditorIcon name="trash" />
             </button>
@@ -130,7 +134,7 @@ const CommunityImage = Node.create({
   ) => ["figure", { "data-attachment-id": node.attrs.attachmentId }, [
     "span",
     {},
-    String(node.attrs.alt || "이미지"),
+    String(node.attrs.alt || ""),
   ]],
   addNodeView: () => ReactNodeViewRenderer(ImageView),
   addProseMirrorPlugins: () => [
@@ -149,6 +153,7 @@ const CommunityImage = Node.create({
 });
 export default function RichEditor(
   {
+    language,
     initialContent,
     readOnly = false,
     images,
@@ -162,6 +167,7 @@ export default function RichEditor(
     onEditingFocusChange,
     ref,
   }: {
+    language: AppLanguage;
     initialContent: RichNode;
     readOnly?: boolean;
     images: Record<string, ImageState>;
@@ -178,6 +184,7 @@ export default function RichEditor(
     dom?: DOMProps;
   },
 ) {
+  const tr = copyFor(language);
   const [link, setLink] = useState("");
   const [linkOpen, setLinkOpen] = useState(false);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -202,7 +209,7 @@ export default function RichEditor(
     shouldRerenderOnTransaction: true,
     editorProps: {
       attributes: {
-        "aria-label": readOnly ? "글 본문" : "글 본문 편집",
+        "aria-label": readOnly ? tr("글 본문") : tr("글 본문 편집"),
         "role": "textbox",
         "aria-multiline": "true",
       },
@@ -295,38 +302,38 @@ export default function RichEditor(
   }
   const controls = editor
     ? [
-      ["굵게", () => editor.chain().focus().toggleBold().run(), "bold"],
-      ["기울임", () => editor.chain().focus().toggleItalic().run(), "italic"],
+      [tr("굵게"), () => editor.chain().focus().toggleBold().run(), "bold"],
+      [tr("기울임"), () => editor.chain().focus().toggleItalic().run(), "italic"],
       [
-        "밑줄",
+        tr("밑줄"),
         () => editor.chain().focus().toggleUnderline().run(),
         "underline",
       ],
-      ["취소선", () => editor.chain().focus().toggleStrike().run(), "strike"],
+      [tr("취소선"), () => editor.chain().focus().toggleStrike().run(), "strike"],
       [
-        "제목",
+        tr("제목"),
         () => editor.chain().focus().toggleHeading({ level: 2 }).run(),
         "heading",
       ],
       [
-        "목록",
+        tr("목록"),
         () => editor.chain().focus().toggleBulletList().run(),
         "bulletList",
       ],
       [
-        "번호",
+        tr("번호"),
         () => editor.chain().focus().toggleOrderedList().run(),
         "orderedList",
       ],
       [
-        "인용",
+        tr("인용"),
         () => editor.chain().focus().toggleBlockquote().run(),
         "blockquote",
       ],
     ] as const
     : [];
   return (
-    <div
+    <div lang={language}
       className={`community-editor ${dark ? "dark" : ""} ${
         readOnly ? "read-only" : ""
       } ${viewportHeight === undefined ? "" : "bounded"}`}
@@ -344,7 +351,7 @@ export default function RichEditor(
     >
       {!readOnly
         ? (
-          <div className="toolbar" role="toolbar" aria-label="본문 서식">
+          <div className="toolbar" role="toolbar" aria-label={tr("본문 서식")}>
             {controls.map(([label, action, type]) => (
               <button
                 type="button"
@@ -362,8 +369,8 @@ export default function RichEditor(
               type="button"
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => setLinkOpen(!linkOpen)}
-              aria-label="링크"
-              title="링크"
+              aria-label={tr("링크")}
+              title={tr("링크")}
               aria-expanded={linkOpen}
               aria-pressed={editor?.isActive("link")}
             >
@@ -374,8 +381,8 @@ export default function RichEditor(
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => void insertImage()}
               disabled={!editor || !onPickImage}
-              aria-label="이미지 삽입"
-              title="이미지 삽입"
+              aria-label={tr("이미지 삽입")}
+              title={tr("이미지 삽입")}
             >
               <EditorIcon name="image" />
             </button>
@@ -384,8 +391,8 @@ export default function RichEditor(
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => editor?.chain().focus().undo().run()}
               disabled={!editor?.can().undo()}
-              aria-label="되돌리기"
-              title="되돌리기"
+              aria-label={tr("되돌리기")}
+              title={tr("되돌리기")}
             >
               <EditorIcon name="undo" />
             </button>
@@ -394,8 +401,8 @@ export default function RichEditor(
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => editor?.chain().focus().redo().run()}
               disabled={!editor?.can().redo()}
-              aria-label="다시 실행"
-              title="다시 실행"
+              aria-label={tr("다시 실행")}
+              title={tr("다시 실행")}
             >
               <EditorIcon name="redo" />
             </button>
@@ -406,7 +413,7 @@ export default function RichEditor(
         ? (
           <div className="link-form">
             <input
-              aria-label="링크 주소"
+              aria-label={tr("링크 주소")}
               type="url"
               inputMode="url"
               autoCapitalize="none"
@@ -418,8 +425,8 @@ export default function RichEditor(
             <button
               type="button"
               disabled={!/^https?:\/\/\S+$/i.test(link)}
-              aria-label="링크 적용"
-              title="링크 적용"
+              aria-label={tr("링크 적용")}
+              title={tr("링크 적용")}
               onClick={() => {
                 editor?.chain().focus().setLink({ href: link }).run();
                 setLinkOpen(false);
@@ -429,8 +436,8 @@ export default function RichEditor(
             </button>
             <button
               type="button"
-              aria-label="링크 제거"
-              title="링크 제거"
+              aria-label={tr("링크 제거")}
+              title={tr("링크 제거")}
               onClick={() => {
                 editor?.chain().focus().unsetLink().run();
                 setLinkOpen(false);
@@ -440,8 +447,8 @@ export default function RichEditor(
             </button>
             <button
               type="button"
-              aria-label="링크 입력 닫기"
-              title="링크 입력 닫기"
+              aria-label={tr("링크 입력 닫기")}
+              title={tr("링크 입력 닫기")}
               onClick={() => {
                 setLinkOpen(false);
                 editor?.commands.focus();
@@ -452,11 +459,11 @@ export default function RichEditor(
           </div>
         )
         : null}
-      <Images.Provider value={images}>
+      <DomLanguage.Provider value={language}><Images.Provider value={images}>
         <div ref={contentRef} className="editor-content">
           <EditorContent editor={editor} />
         </div>
-      </Images.Provider>
+      </Images.Provider></DomLanguage.Provider>
     </div>
   );
 }

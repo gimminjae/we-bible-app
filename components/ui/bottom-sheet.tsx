@@ -1,5 +1,7 @@
 'use client';
 
+import { useCopy } from "@/utils/use-copy";
+
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -40,6 +42,7 @@ export function BottomSheet({
   children,
   heightFraction = 0.75,
 }: BottomSheetProps) {
+  const tr = useCopy();
   const insets = useSafeAreaInsets();
   const { height: windowHeight, width: windowWidth } = useWindowDimensions();
   const { scale, isTablet, sheetMaxWidth } = useResponsive();
@@ -171,7 +174,7 @@ export function BottomSheet({
             style={{ flex: 1 }}
             onPress={onClose}
             accessibilityRole="button"
-            accessibilityLabel="닫기"
+            accessibilityLabel={tr("닫기")}
           />
         </Animated.View>
 

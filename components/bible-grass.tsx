@@ -216,7 +216,7 @@ function formatReadingSummary(
     .map((e) => {
       const name = getBookName(e.bookCode, appLanguage)
       const chStr = formatChapterRanges(e.readChapter)
-      return `${name} ${chStr}장`
+      return appLanguage === "en" ? `${name} ${chStr}` : `${name} ${chStr}장`
     })
     .join(", ")
 }

@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import { DetailActionButton } from "@/components/ui/detail-action-button";
 import { BottomSheet } from "@/components/ui/bottom-sheet"
@@ -109,6 +110,7 @@ function BookChapterSection({
 }
 
 export default function PlanDetailScreen() {
+  const tr = useCopy();
   const db = useSQLiteContext()
   const router = useRouter()
   const { t } = useI18n()
@@ -285,7 +287,7 @@ export default function PlanDetailScreen() {
             {t("mypage.planGoal")}
           </Text>
           <Text className="text-base text-gray-900 dark:text-white">
-            {plan.selectedBookCodes.length}권, 총 {plan.totalReadCount}장
+            {tr("{0}권, 총 {1}장", plan.selectedBookCodes.length, plan.totalReadCount)}
           </Text>
         </View>
 

@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/dom-language";
 import { permissions } from "@/supabase/functions/_shared/reading/access";
 import {
   countFor,
@@ -28,6 +29,7 @@ export function CommentStatsLink({
   month: number;
   department?: string;
 }) {
+  const tr = useCopy();
   const {
     go,
     data: { me },
@@ -44,21 +46,21 @@ export function CommentStatsLink({
       onClick={() => go("/comment-stats", { month, department })}
     >
       <MessageSquareText />
-      묵상 댓글 집계
+      {tr("묵상 댓글 집계")}
       <ChevronRight />
     </button>
   );
 }
 
-const format = (value: number) => value.toLocaleString("ko-KR");
 export function PeriodOptions({ year }: { year: number }) {
+  const tr = useCopy();
   return (
     <>
-      <option value="all">전체 기간</option>
-      <option value="year">{year}년 전체</option>
+      <option value="all">{tr("전체 기간")}</option>
+      <option value="year">{tr("{0}년 전체", year)}</option>
       {Array.from({ length: 12 }, (_, i) => (
         <option key={i} value={i + 1}>
-          {year}년 {i + 1}월
+          {tr("{0}년 {1}월", year, i + 1)}
         </option>
       ))}
     </>
@@ -69,6 +71,7 @@ function summarize(
   departments: Department[],
   period: string,
   ownOnly: boolean,
+  tr: ReturnType<typeof useCopy>,
 ) {
   const members = rows
     .map((m) => ({
@@ -77,7 +80,8 @@ function summarize(
     }))
     .filter((m) => m.active || m.count > 0)
     .sort(
-      (a, b) => a.name.localeCompare(b.name, "ko") || a.id.localeCompare(b.id),
+      (a, b) =>
+        a.name.localeCompare(b.name, tr.locale) || a.id.localeCompare(b.id),
     );
   function group(
     id: string,
@@ -96,7 +100,7 @@ function summarize(
   }
   const groups = ownOnly
     ? []
-    : [group("all", "전체 인원", "var(--green)", members)];
+    : [group("all", tr("전체 인원"), "var(--green)", members)];
   for (const d of departments) {
     const people = members.filter((m) => m.department_id === d.id);
     if (d.active || people.length)
@@ -104,40 +108,44 @@ function summarize(
   }
   const others = members.filter((m) => !m.department_id);
   if (others.length)
-    groups.push(group(unassigned, "미소속", "#768781", others));
+    groups.push(group(unassigned, tr("미소속"), "#768781", others));
   return groups;
 }
 
 export function CommentStats() {
+  const tr = useCopy();
+  const format = (value: number) => value.toLocaleString(tr.locale);
   const { data: d, view, go, busy, run, reload } = useApp();
   const [period, setPeriod] = useState(String(d.month));
   const [department, setDepartment] = useState(view.department ?? "all");
   const [search, setSearch] = useState("");
   const ownOnly = permissions(d.me).statistics === "department";
   const groups = useMemo(
-    () => summarize(d.commentStats, d.departments, period, ownOnly),
-    [d.commentStats, d.departments, period, ownOnly],
+    () => summarize(d.commentStats, d.departments, period, ownOnly, tr),
+    [d.commentStats, d.departments, period, ownOnly, tr],
   );
   const current = groups.find((g) => g.id === department) ?? groups[0];
-  if (!current) return <Empty>조회할 부서가 없습니다.</Empty>;
+  if (!current) return <Empty>{tr("조회할 부서가 없습니다.")}</Empty>;
   const people = current.people.filter((m) => m.name.includes(search.trim()));
   const byId = new Map(groups.map((group) => [group.id, group]));
   const month = Number(period) || d.month;
   const periodName =
     period === "all"
-      ? "전체 기간"
-      : d.year + "년 " + (period === "year" ? "전체" : period + "월");
+      ? tr("전체 기간")
+      : period === "year"
+        ? tr("{0}년 전체", d.year)
+        : tr("{0}년 {1}월", d.year, period);
   return (
     <>
       <button className="link" onClick={() => go("/departments", { month })}>
         <ChevronLeft />
-        부서 현황
+        {tr("부서 현황")}
       </button>
       <div className="between heading flex-wrap">
-        <h1>묵상 댓글 집계</h1>
+        <h1>{tr("묵상 댓글 집계")}</h1>
         <div className="flex gap-2 items-center">
           <Select
-            aria-label="집계 기간"
+            aria-label={tr("집계 기간")}
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
           >
@@ -145,7 +153,7 @@ export function CommentStats() {
           </Select>
           <button
             className="icon"
-            aria-label="집계 새로고침"
+            aria-label={tr("집계 새로고침")}
             disabled={busy}
             onClick={() => void run(reload)}
           >
@@ -158,37 +166,37 @@ export function CommentStats() {
           {current.name} · {periodName}
         </h2>
         <small>
-          미션 날짜와 현재 소속 기준입니다. 삭제된 댓글은 제외합니다.
+          {tr("미션 날짜와 현재 소속 기준입니다. 삭제된 댓글은 제외합니다.")}
         </small>
         <dl>
           <div>
             <dt>
               <MessageCircle />
-              댓글 수
+              {tr("댓글 수")}
             </dt>
             <dd>
               {format(current.total)}
-              <span>개</span>
+              {!tr.en && <span>개</span>}
             </dd>
           </div>
           <div>
             <dt>
               <UserRoundCheck />
-              작성 인원
+              {tr("작성 인원")}
             </dt>
             <dd>
               {format(current.writers)}
-              <span>명</span>
+              {!tr.en && <span>명</span>}
             </dd>
           </div>
           <div>
             <dt>
               <UserRoundMinus />
-              미작성 인원
+              {tr("미작성 인원")}
             </dt>
             <dd>
               {format(current.people.length - current.writers)}
-              <span>명</span>
+              {!tr.en && <span>명</span>}
             </dd>
           </div>
         </dl>
@@ -197,9 +205,13 @@ export function CommentStats() {
         <section className="card pad">
           <h2>
             <Users size={20} />
-            부서별 집계
+            {tr("부서별 집계")}
           </h2>
-          <div className="commentGroups" role="group" aria-label="집계 대상">
+          <div
+            className="commentGroups"
+            role="group"
+            aria-label={tr("집계 대상")}
+          >
             {groups.map((group) => (
               <button
                 key={group.id}
@@ -216,10 +228,14 @@ export function CommentStats() {
                 <span className="grow min-w-0">
                   <b>{group.name}</b>
                   <small>
-                    {group.people.length}명 중 {group.writers}명 작성
+                    {tr(
+                      "{0}명 중 {1}명 작성",
+                      group.people.length,
+                      group.writers,
+                    )}
                   </small>
                 </span>
-                <b>{format(group.total)}개</b>
+                <b>{tr("{0}개", format(group.total))}</b>
                 <ChevronRight size={16} />
               </button>
             ))}
@@ -227,17 +243,17 @@ export function CommentStats() {
         </section>
         <section className="card pad">
           <div className="between flex-wrap">
-            <h2>회원별 댓글 수</h2>
+            <h2>{tr("회원별 댓글 수")}</h2>
             <small>
-              {current.name} · {current.people.length}명 · 이름순
+              {tr("{0} · {1}명 · 이름순", current.name, current.people.length)}
             </small>
           </div>
           <label className="search my-4">
             <Search size={17} />
             <input
               type="search"
-              aria-label="회원 이름 검색"
-              placeholder="회원 이름 검색"
+              aria-label={tr("회원 이름 검색")}
+              placeholder={tr("회원 이름 검색")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -257,11 +273,11 @@ export function CommentStats() {
                   />
                   <div className="grow min-w-0">
                     <b>{m.name}</b>
-                    {!m.active && " (비활성)"}
+                    {!m.active && tr(" (비활성)")}
                     <small>{team?.name}</small>
                   </div>
                   <strong className={m.count ? "" : "muted"}>
-                    {format(m.count)}개
+                    {tr("{0}개", format(m.count))}
                   </strong>
                 </li>
               );
@@ -270,8 +286,8 @@ export function CommentStats() {
           {!people.length && (
             <Empty>
               {current.people.length
-                ? "검색 결과가 없습니다."
-                : "소속 회원이 없습니다."}
+                ? tr("검색 결과가 없습니다.")
+                : tr("소속 회원이 없습니다.")}
             </Empty>
           )}
         </section>

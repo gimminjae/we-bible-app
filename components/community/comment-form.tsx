@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { useRef, useState } from "react";
 import { Text, TextInput, View } from "react-native";
 import { randomUUID } from "expo-crypto";
@@ -19,6 +20,7 @@ export function CommentForm(
     onCancel?: () => void;
   },
 ) {
+  const tr = useCopy();
   const [kind, setKind] = useState<"text" | "meditation">(
     comment?.comment_kind ?? "text",
   );
@@ -37,11 +39,11 @@ export function CommentForm(
   async function submit() {
     if (saving.current) return;
     if (!content.trim()) {
-      setError("내용을 입력해 주세요.");
+      setError(tr("내용을 입력해 주세요."));
       return;
     }
     if (kind === "meditation" && !verses.length) {
-      setError("묵상한 구절을 선택해 주세요.");
+      setError(tr("묵상한 구절을 선택해 주세요."));
       return;
     }
     saving.current = true;
@@ -74,7 +76,7 @@ export function CommentForm(
       request.current = null;
       await onSaved();
     } catch (error) {
-      setError(communityError(error));
+      setError(tr.system(communityError(error)));
     } finally {
       setBusy(false);
       saving.current = false;
@@ -82,7 +84,7 @@ export function CommentForm(
   }
   return (
     <View className="gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
-      <Label>{comment ? "댓글 수정" : "댓글 남기기"}</Label>
+      <Label>{comment ? tr("댓글 수정") : tr("댓글 남기기")}</Label>
       {post.post_type === "bible_reading" && !comment
         ? (
           <View className="flex-row gap-2">
@@ -92,7 +94,7 @@ export function CommentForm(
               disabled={busy}
               onPress={() => setKind("text")}
             >
-              일반 댓글
+              {tr("일반 댓글")}
             </CommunityButton>
             <CommunityButton
               icon="book-outline"
@@ -101,7 +103,7 @@ export function CommentForm(
               disabled={busy}
               onPress={() => setKind("meditation")}
             >
-              구절과 묵상
+              {tr("구절과 묵상")}
             </CommunityButton>
           </View>
         )
@@ -110,8 +112,7 @@ export function CommentForm(
         ? (
           <>
             <Text className="text-red-600">
-              읽을 범위가 변경되었습니다. 새 범위를 적용하고 구절을 다시 선택해
-              주세요.
+              {tr("읽을 범위가 변경되었습니다. 새 범위를 적용하고 구절을 다시 선택해 주세요.")}
             </Text>
             <CommunityButton
               secondary
@@ -120,7 +121,7 @@ export function CommentForm(
                 setVerses([]);
               }}
             >
-              새 읽기 범위 적용
+              {tr("새 읽기 범위 적용")}
             </CommunityButton>
           </>
         )
@@ -139,7 +140,7 @@ export function CommentForm(
           : null}
       </View>
       <TextInput
-        accessibilityLabel={kind === "meditation" ? "묵상 내용" : "댓글 내용"}
+        accessibilityLabel={kind === "meditation" ? tr("묵상 내용") : tr("댓글 내용")}
         editable={!busy}
         multiline
         scrollEnabled
@@ -148,8 +149,8 @@ export function CommentForm(
         maxLength={kind === "meditation" ? 5000 : 2000}
         textAlignVertical="top"
         placeholder={kind === "meditation"
-          ? "선택한 말씀을 묵상하며 느낀 내용을 나눠 주세요."
-          : "댓글을 입력해 주세요."}
+          ? tr("선택한 말씀을 묵상하며 느낀 내용을 나눠 주세요.")
+          : tr("댓글을 입력해 주세요.")}
         className={`${inputClass} min-h-28`}
         style={{ maxHeight: 160 }}
       />
@@ -162,12 +163,12 @@ export function CommentForm(
         : null}
       <View className="flex-row gap-2">
         <CommunityButton icon="send-outline" disabled={busy} onPress={() => void submit()}>
-          {busy ? "저장 중…" : comment ? "수정 완료" : "댓글 등록"}
+          {busy ? tr("저장 중…") : comment ? tr("수정 완료") : tr("댓글 등록")}
         </CommunityButton>
         {onCancel
           ? (
             <CommunityButton secondary disabled={busy} onPress={onCancel}>
-              취소
+              {tr("취소")}
             </CommunityButton>
           )
           : null}

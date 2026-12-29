@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/dom-language";
 import { newRequestId } from "./request-id";
 
 import {
@@ -42,7 +43,7 @@ import { Wardrobe } from "./wardrobe";
 import { Plans } from "./plans";
 import { Reading } from "./reading";
 import { Admin, Profile } from "./admin";
-const routes = [
+const menu = [
   ["/", "홈", House],
   ["/reading", "내 읽기표", BookOpen],
   ["/plans", "계획", CalendarDays],
@@ -74,9 +75,11 @@ export default function ReadingApp({
   back,
   resume,
 }: Props) {
+  const tr = useCopy();
+
   const [data, set] = useState<Dashboard | null>(null);
   const [view, setView] = useState<View>({ path: "/" });
-  const [error, fail] = useState("");
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [modal, open] = useState<ModalData | null>(null);
   const [toast, notify] = useState("");
@@ -117,9 +120,9 @@ export default function ReadingApp({
       set(d);
       setView(v);
       setPending(null);
-      fail("");
+      setError("");
     },
-    [cache],
+    [cache, setError],
   );
   const handleError = useCallback(
     (e: unknown) => {
@@ -129,9 +132,9 @@ export default function ReadingApp({
         open(null);
       }
       setPending(null);
-      fail(message(e));
+      setError(message(e, tr));
     },
-    [cache],
+    [cache, tr, setError],
   );
   const refresh = useCallback(
     async (v: View, fresh = false) => {
@@ -140,7 +143,7 @@ export default function ReadingApp({
       if (hit) {
         set(hit);
         setView(v);
-        fail("");
+        setError("");
         setPending(null);
         return;
       }
@@ -155,7 +158,7 @@ export default function ReadingApp({
         if (generation === sequence.current) handleError(e);
       }
     },
-    [cache, display, handleError],
+    [cache, display, handleError, setError],
   );
   const history = useRef<View[]>([]);
   const move = (v: View, replace = false) => {
@@ -192,10 +195,10 @@ export default function ReadingApp({
     )
       return action();
     open({
-      title: "저장하지 않은 내용이 있어요",
-      label: "저장하지 않고 이동",
+      title: tr("저장하지 않은 내용이 있어요"),
+      label: tr("저장하지 않고 이동"),
       danger: true,
-      content: "작성 중인 내용과 저장 전 변경 사항을 버리고 이동할까요?",
+      content: tr("작성 중인 내용과 저장 전 변경 사항을 버리고 이동할까요?"),
       onSubmit: async () => {
         draftRef.current = null;
         action();
@@ -249,7 +252,7 @@ export default function ReadingApp({
     if (!toast) return;
     const timer = setTimeout(
       () => notify(""),
-      toast.includes("회수") ? 5500 : 2800,
+      toast.includes("회수") || toast.startsWith("Reclaimed ") ? 5500 : 2800,
     );
     return () => clearTimeout(timer);
   }, [toast]);
@@ -257,7 +260,7 @@ export default function ReadingApp({
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    fail("");
+    setError("");
     try {
       await f();
     } catch (e) {
@@ -295,13 +298,13 @@ export default function ReadingApp({
     cache.invalidate();
     if (generation === sequence.current) {
       display(dest, response.state);
-      notify("저장했습니다.");
+      notify(tr("저장했습니다."));
     }
     return response.result;
   }
   if (!data)
     return (
-      <div className="loading">
+      <div lang={tr.language} className="loading">
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -310,21 +313,24 @@ export default function ReadingApp({
               className="btn"
               onClick={() => void refresh({ path: "/" }, true)}
             >
-              다시 시도
+              {tr("다시 시도")}
             </button>
             <button className="link" onClick={() => void onExit()}>
-              공동체 목록으로
+              {tr("공동체 목록으로")}
             </button>
           </>
         ) : (
           <>
             <LoaderCircle className="animate-spin" />
-            공동체를 불러오고 있어요.
+            {tr("공동체를 불러오고 있어요.")}
           </>
         )}
       </div>
     );
   const me = data.me;
+  const routes = menu.map(
+    ([path, label, icon]) => [path, tr(label), icon] as const,
+  );
   const nav = routes.filter(
     ([p]) =>
       (p !== "/admin" || me.admin) &&
@@ -350,11 +356,13 @@ export default function ReadingApp({
         pickPhoto,
       }}
     >
-      <header>
+      <header lang={tr.language}>
         <div className="wrap top">
           <button
             className="brand readerBack"
-            aria-label={view.path === "/" ? "공동체 목록으로" : "이전 화면"}
+            aria-label={
+              view.path === "/" ? tr("공동체 목록으로") : tr("이전 화면")
+            }
             onClick={previous}
           >
             <ChevronLeft size={19} />
@@ -366,9 +374,9 @@ export default function ReadingApp({
               />
             </svg>
             <span title={churchName}>{churchName}</span>
-            <strong>성경읽기</strong>
+            <strong>{tr("성경읽기")}</strong>
           </button>
-          <nav aria-label="공동체 메뉴">
+          <nav aria-label={tr("공동체 메뉴")}>
             {nav.map(([path, label, Icon]) => (
               <button
                 key={path}
@@ -396,7 +404,7 @@ export default function ReadingApp({
               <div className="year">
                 <CalendarDays size={17} />
                 <Select
-                  aria-label="연도"
+                  aria-label={tr("연도")}
                   value={pending?.year ?? data.year}
                   onChange={(e) =>
                     go(view.path === "/mission" ? "/plans" : view.path, {
@@ -407,13 +415,14 @@ export default function ReadingApp({
                 >
                   {data.years.map((y) => (
                     <option key={y.year} value={y.year}>
-                      {y.year}년{y.closed ? " · 마감" : ""}
+                      {tr("{0}년", y.year)}
+                      {y.closed ? tr(" · 마감") : ""}
                     </option>
                   ))}
                 </Select>
               </div>
             )}
-            <button aria-label="내 프로필" onClick={() => go("/me")}>
+            <button aria-label={tr("내 프로필")} onClick={() => go("/me")}>
               <Avatar who={me} size={37} />
             </button>
           </div>
@@ -424,17 +433,17 @@ export default function ReadingApp({
           <div className="between">
             <strong>
               {pending.path === "/avatar"
-                ? "아바타 꾸미기"
+                ? tr("아바타 꾸미기")
                 : pending.path === "/mission"
-                  ? "말씀 미션"
+                  ? tr("말씀 미션")
                   : pending.path === "/personal-rankings"
-                    ? "개인별 순위"
+                    ? tr("개인별 순위")
                     : pending.path === "/comment-stats"
-                      ? "묵상 댓글 집계"
+                      ? tr("묵상 댓글 집계")
                       : (routes.find(([path]) => path === pending.path)?.[1] ??
-                        "홈")}
+                        tr("홈"))}
             </strong>
-            <span className="muted">불러오는 중</span>
+            <span className="muted">{tr("불러오는 중")}</span>
           </div>
           <div aria-hidden="true" className="card pad">
             <i />
@@ -449,6 +458,7 @@ export default function ReadingApp({
       )}
       <main
         hidden={!!pending}
+        lang={tr.language}
         className="wrap page"
         key={
           view.path === "/comment-stats" || view.path === "/personal-rankings"
@@ -468,7 +478,7 @@ export default function ReadingApp({
         {error && (
           <div className="alert between" role="alert">
             {error}
-            <button onClick={() => fail("")}>닫기</button>
+            <button onClick={() => setError("")}>{tr("닫기")}</button>
           </div>
         )}
         {view.path === "/avatar" ? (
@@ -499,12 +509,14 @@ export default function ReadingApp({
           <span>{churchName}</span>
           <button onClick={() => void run(reload)}>
             <RotateCw size={14} />
-            {new Date(data.updated).toLocaleTimeString("ko-KR", {
-              timeZone: "Asia/Seoul",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}{" "}
-            기준
+            {tr(
+              "{0} 기준",
+              new Date(data.updated).toLocaleTimeString(tr.locale, {
+                timeZone: "Asia/Seoul",
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            )}
           </button>
         </footer>
       </main>
@@ -512,7 +524,7 @@ export default function ReadingApp({
       {busy && !modal && (
         <div className="saving" role="status">
           <LoaderCircle size={18} className="animate-spin" />
-          처리 중
+          {tr("처리 중")}
         </div>
       )}
       {toast && (

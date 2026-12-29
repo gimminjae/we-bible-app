@@ -1,9 +1,10 @@
+import { useCopy } from "@/utils/use-copy";
 import { AdBannerPreview } from "@/components/ads/ad-banner-preview";
 import { useResponsive } from "@/hooks/use-responsive";
 import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from "@/lib/google-mobile-ads";
 import { requestNativeAd, type PreparedNativeAd } from "@/lib/native-ad";
 import { useEffect, useState } from "react";
-import { Image, Platform, Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 
 type AdNativeCardProps = {
   className?: string;
@@ -11,6 +12,7 @@ type AdNativeCardProps = {
 };
 
 export function AdNativeCard({ className, prepared }: AdNativeCardProps) {
+  const tr = useCopy();
   const { scale } = useResponsive();
   const [local, setLocal] = useState<PreparedNativeAd | null>(null);
   const hasNativeAdsModule = canUseGoogleMobileAds();
@@ -46,7 +48,7 @@ export function AdNativeCard({ className, prepared }: AdNativeCardProps) {
     return (
       <AdBannerPreview
         className={className}
-        label={hasNativeAdsModule ? "네이티브 광고 미리보기 (개발환경)" : "네이티브 광고 미리보기 (Expo Go)"}
+        label={hasNativeAdsModule ? tr("네이티브 광고 미리보기 (개발환경)") : tr("네이티브 광고 미리보기 (Expo Go)")}
         slotText="AdMob Native"
         slotMinHeight={Math.max(scale(180), 180)}
       />
@@ -58,7 +60,7 @@ export function AdNativeCard({ className, prepared }: AdNativeCardProps) {
   const NativeAsset = adApi.NativeAsset;
   const NativeMediaView = adApi.NativeMediaView;
   const NativeAssetType = adApi.NativeAssetType;
-  const adAttributionLabel = Platform.OS === "ios" ? "Ad" : "\uAD11\uACE0";
+  const adAttributionLabel = tr("광고");
   const adBadgeHeight = Math.max(scale(22), 22);
   const adBadgeMinWidth = Math.max(scale(42), 42);
   const adChoicesReservedWidth = Math.max(scale(40), 40);

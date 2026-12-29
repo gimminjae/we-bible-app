@@ -107,6 +107,11 @@ const messages = {
     common: {
       back: "뒤로",
       advertisement: "광고",
+      readerTitle: "성경 읽기",
+      scriptureUnavailable: "성경 본문을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.",
+      bibleLanguage: { ko: "한국어", en: "영어", de: "독일어" },
+      bibleEdition: { ko: "개역한글", en: "킹제임스 성경", de: "루터 성경 1912년판 (스트롱 번호)" },
+      modalTitle: "모달",
       cancel: "취소",
       copy: "복사",
       confirm: "확인",
@@ -961,6 +966,11 @@ const messages = {
     common: {
       back: "Back",
       advertisement: "Advertisement",
+      readerTitle: "Bible Reader",
+      scriptureUnavailable: "Couldn’t load the Bible text. Please try again later.",
+      bibleLanguage: { ko: "Korean", en: "English", de: "German" },
+      bibleEdition: { ko: "Korean Revised Version", en: "King James Version", de: "Luther Bible 1912 with Strong’s numbers" },
+      modalTitle: "Modal",
       cancel: "Cancel",
       copy: "Copy",
       confirm: "OK",

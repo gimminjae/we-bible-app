@@ -76,12 +76,12 @@ export function imageIds(node: RichNode): string[] {
     ]),
   ];
 }
-export function rangeLabel(range: ReadingRange) {
-  const name = books.find((b) => b.bookCode === range.book_code)?.bookName.ko ??
+export function rangeLabel(range: ReadingRange, language: "ko" | "en" = "ko") {
+  const name = books.find((b) => b.bookCode === range.book_code)?.bookName[language] ??
     range.book_code;
   return `${name} ${range.chapter_start}${
     range.chapter_end === range.chapter_start ? "" : `–${range.chapter_end}`
-  }장`;
+  }${language === "ko" ? "장" : ""}`;
 }
 export function communityError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");

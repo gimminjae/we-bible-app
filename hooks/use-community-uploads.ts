@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import * as ImagePicker from "expo-image-picker";
@@ -22,6 +23,7 @@ export type UploadJob = {
   attachment?: Attachment;
 };
 export function useCommunityUploads(church: string) {
+  const tr = useCopy();
   const [draftId] = useState(randomUUID);
   const [jobs, setJobs] = useState<UploadJob[]>([]);
   const jobsRef = useRef<UploadJob[]>([]);
@@ -75,7 +77,7 @@ export function useCommunityUploads(church: string) {
                 ? {
                   ...item,
                   status: "failed",
-                  error: error instanceof Error ? error.message : "업로드 실패",
+                  error: error instanceof Error ? error.message : tr("업로드 실패"),
                 }
                 : item
             )
@@ -86,7 +88,7 @@ export function useCommunityUploads(church: string) {
           startNext();
         });
     }
-  }, [church, draftId, update]);
+  }, [church, draftId, update, tr]);
   useEffect(() => {
     mounted.current = true;
     const active = running.current;
@@ -103,7 +105,7 @@ export function useCommunityUploads(church: string) {
   }, [church]);
   async function pick(kind: Attachment["kind"], id = randomUUID()) {
     if (jobsRef.current.length >= 10) {
-      throw new Error("첨부 파일은 최대 10개까지 추가할 수 있습니다.");
+      throw new Error(tr("첨부 파일은 최대 10개까지 추가할 수 있습니다."));
     }
     let file: PickedFile;
     if (kind === "image") {
@@ -145,7 +147,7 @@ export function useCommunityUploads(church: string) {
           context.release();
         } catch {
           throw new Error(
-            "이 사진 형식을 변환할 수 없습니다. JPEG/PNG 사진을 선택하거나 원본을 파일로 첨부해 주세요.",
+            tr("이 사진 형식을 변환할 수 없습니다. JPEG/PNG 사진을 선택하거나 원본을 파일로 첨부해 주세요."),
           );
         }
       } else {
@@ -186,13 +188,13 @@ export function useCommunityUploads(church: string) {
       file.size <= 0 || file.size > (kind === "image" ? 10 : 20) * 1024 * 1024
     ) {
       throw new Error(
-        `파일 크기는 ${kind === "image" ? 10 : 20}MB 이하여야 합니다.`,
+        tr("파일 크기는 {0}MB 이하여야 합니다.", kind === "image" ? 10 : 20),
       );
     }
     if (
       jobsRef.current.reduce((sum, item) => sum + item.file.size, 0) +
           file.size > 50 * 1024 * 1024
-    ) throw new Error("첨부 파일 합계는 50MB 이하여야 합니다.");
+    ) throw new Error(tr("첨부 파일 합계는 50MB 이하여야 합니다."));
     if (!mounted.current) return false;
     update(
       (items) => [...items, { id, file, kind, status: "queued", progress: 0 }],

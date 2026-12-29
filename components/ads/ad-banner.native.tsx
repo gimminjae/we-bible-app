@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { AdBannerPreview } from "@/components/ads/ad-banner-preview";
 import { useResponsive } from "@/hooks/use-responsive";
 import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from "@/lib/google-mobile-ads";
@@ -14,6 +15,7 @@ const BANNER_UNIT_IDS = {
 } as const;
 
 export function AdBanner({ className }: AdBannerProps) {
+  const tr = useCopy();
   const { scale } = useResponsive();
   const [adApi, setAdApi] = useState<any>(null);
   const bannerRef = useRef<{ load?: () => void } | null>(null);
@@ -61,7 +63,7 @@ export function AdBanner({ className }: AdBannerProps) {
   }, [adApi]);
 
   if (__DEV__ && !hasGoogleMobileAds) {
-    return <AdBannerPreview className={className} label="\uBC30\uB108 \uAD11\uACE0 \uBBF8\uB9AC\uBCF4\uAE30 (Expo Go)" />;
+    return <AdBannerPreview className={className} label={tr("배너 광고 미리보기 (Expo Go)")} />;
   }
 
   if (!hasGoogleMobileAds || !adApi) {

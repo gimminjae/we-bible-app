@@ -1,3 +1,4 @@
+import { readingError } from "../_shared/reading/messages.ts";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "npm:zod@4.6.7";
 import { dashboard, screens } from "./dashboard.ts";
@@ -25,7 +26,7 @@ export function runReading(actor: string, payload: unknown) {
     const result = await mutate(db, me, body);
     const current =
       (body.command.type === "editMember" && body.command.id === id) ||
-      body.command.type === "photo"
+        body.command.type === "photo"
         ? await member(db, id)
         : me;
     const state = await dashboard(db, current, params, screen);
@@ -35,13 +36,14 @@ export function runReading(actor: string, payload: unknown) {
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization,apikey,x-client-info,content-type",
+    "authorization,apikey,x-client-info,content-type,accept-language",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Cache-Control": "private,no-store",
 };
 export async function handle(req: Request) {
-  if (req.method === "OPTIONS")
+  if (req.method === "OPTIONS") {
     return new Response(null, { headers, status: 204 });
+  }
   try {
     check(req.method === "POST", "잘못된 요청입니다.", 405);
     const bearer = req.headers
@@ -66,25 +68,31 @@ export async function handle(req: Request) {
     });
   } catch (e) {
     const code = (e as { code?: string }).code;
-    const failure =
-      e instanceof HttpError
-        ? e
-        : code === "42501"
-          ? new HttpError(403, "이 공동체의 성경읽기에 접근할 수 없습니다.")
-          : code === "23505"
-            ? new HttpError(409, "이미 등록된 이름입니다.")
-            : e instanceof z.ZodError ||
-                e instanceof SyntaxError ||
-                ["22P02", "23503", "23514", "22003"].includes(code ?? "")
-              ? new HttpError(400, "입력한 값과 범위를 확인하세요.")
-              : new HttpError(
-                  500,
-                  "성경읽기를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
-                );
-    if (failure.status === 500)
+    const failure = e instanceof HttpError
+      ? e
+      : code === "42501"
+      ? new HttpError(403, "이 공동체의 성경읽기에 접근할 수 없습니다.")
+      : code === "23505"
+      ? new HttpError(409, "이미 등록된 이름입니다.")
+      : e instanceof z.ZodError ||
+          e instanceof SyntaxError ||
+          ["22P02", "23503", "23514", "22003"].includes(code ?? "")
+      ? new HttpError(400, "입력한 값과 범위를 확인하세요.")
+      : new HttpError(
+        500,
+        "성경읽기를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요.",
+      );
+    if (failure.status === 500) {
       console.error("reading failure", code ?? (e as Error).name);
+    }
     return Response.json(
-      { error: failure.message },
+      {
+        error: readingError(
+          failure.message,
+          req.headers.get("accept-language")?.split(/[-,;]/)[0].toLowerCase() ??
+            "ko",
+        ),
+      },
       { status: failure.status, headers },
     );
   }

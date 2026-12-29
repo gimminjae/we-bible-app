@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/dom-language";
 import { newRequestId } from "./request-id";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -60,6 +61,7 @@ export function Credit({ n }: { n: number }) {
   );
 }
 export function WardrobeLink() {
+  const tr = useCopy();
   const {
     data: { wallet, me },
     go,
@@ -69,15 +71,15 @@ export function WardrobeLink() {
   return (
     <button
       className="card avLink"
-      aria-label="아바타 꾸미기"
+      aria-label={tr("아바타 꾸미기")}
       onClick={() => go("/avatar")}
     >
       <span className="avLinkArt">
         <AvatarArt look={wallet.look ?? me.avatar ?? initialLook} />
       </span>
       <span className="grow">
-        <strong>아바타 꾸미기</strong>
-        <small>성경 한 장, 묵상 댓글 하나에 각각 1P</small>
+        <strong>{tr("아바타 꾸미기")}</strong>
+        <small>{tr("성경 한 장, 묵상 댓글 하나에 각각 1P")}</small>
       </span>
       <Credit n={balance(wallet)} />
       <ChevronRight size={20} />
@@ -97,6 +99,7 @@ function Features({
   backgroundOnly?: boolean;
   closet?: boolean;
 }) {
+  const tr = useCopy();
   const {
     data: { wallet },
   } = useApp();
@@ -114,7 +117,7 @@ function Features({
               key={color}
               title={
                 color === "auto"
-                  ? "의상에 어울리는 배경"
+                  ? tr("의상에 어울리는 배경")
                   : label + " " + (i + 1)
               }
               aria-pressed={look[key] === i}
@@ -136,7 +139,7 @@ function Features({
       </div>
     );
   }
-  if (backgroundOnly) return palette("background", "배경색", backgrounds);
+  if (backgroundOnly) return palette("background", tr("배경색"), backgrounds);
   function faces(key: "hair" | "expression", label: string, list: Feature[]) {
     return (
       <>
@@ -152,11 +155,11 @@ function Features({
                 aria-pressed={look[key] === i}
               >
                 <AvatarArt mini look={{ ...look, outfit: "mint", [key]: i }} />
-                <span>{name}</span>
+                <span>{tr.item(name)}</span>
                 {price > 0 && (
                   <span className={owned ? "avFree" : "avPrice"}>
                     {!owned && <Coins size={13} />}
-                    {owned ? "보유" : points(price)}
+                    {owned ? tr("보유") : points(price)}
                   </span>
                 )}
               </button>
@@ -168,25 +171,26 @@ function Features({
   }
   return (
     <div className="avFeatures">
-      {faces("hair", "머리 모양", hairs)}
-      {palette("hairColor", "머리색", hairColors)}
-      {faces("expression", "표정", expressions)}
+      {faces("hair", tr("머리 모양"), hairs)}
+      {palette("hairColor", tr("머리색"), hairColors)}
+      {faces("expression", tr("표정"), expressions)}
       <button
         className="avToggle"
         aria-pressed={look.glasses}
         onClick={() => choose({ glasses: !look.glasses })}
       >
         <Glasses size={18} />
-        동그란 안경
+        {tr("동그란 안경")}
         <i />
       </button>
-      {palette("skin", "피부색", skinTones)}
+      {palette("skin", tr("피부색"), skinTones)}
     </div>
   );
 }
 
 type Draft = { look: Look; visible: boolean; version: string | null };
 export function Wardrobe() {
+  const tr = useCopy();
   const {
     data: { wallet, me, year },
     draftRef,
@@ -223,21 +227,24 @@ export function Wardrobe() {
     if (!canRoll || busy) return;
     const requestId = newRequestId();
     open({
-      title: "랜덤 꾸미기",
-      label: points(RANDOM_COST) + " 사용하고 돌리기",
+      title: tr("랜덤 꾸미기"),
+      label: tr("{0} 사용하고 돌리기", points(RANDOM_COST)),
       content: (
         <div className="avOrder">
           <div className="between">
-            사용 후 잔액
+            {tr("사용 후 잔액")}
             <Credit n={available - RANDOM_COST} />
           </div>
           <p>
-            무료 아이템과 보유한 아이템으로 새 모습을 만들어요. 프로필에
-            적용하려면 결과를 보고 저장해 주세요.
+            {tr(
+              "무료 아이템과 보유한 아이템으로 새 모습을 만들어요. 프로필에 적용하려면 결과를 보고 저장해 주세요.",
+            )}
           </p>
           <small>
-            돌릴 때마다 {points(RANDOM_COST)}가 차감돼요. 저장하지 않거나
-            원래대로 돌려도 포인트는 돌아오지 않아요.
+            {tr(
+              "돌릴 때마다 {0}가 차감돼요. 저장하지 않거나 원래대로 돌려도 포인트는 돌아오지 않아요.",
+              points(RANDOM_COST),
+            )}
           </small>
         </div>
       ),
@@ -250,9 +257,10 @@ export function Wardrobe() {
         if (result.preview) {
           choose(result.preview);
           notify(
-            "랜덤 꾸미기 −" +
-              points(RANDOM_COST) +
-              " · 마음에 들면 저장해 주세요.",
+            tr(
+              "랜덤 꾸미기 −{0} · 마음에 들면 저장해 주세요.",
+              points(RANDOM_COST),
+            ),
           );
         }
       },
@@ -288,73 +296,82 @@ export function Wardrobe() {
     setDraft(null);
     notify(
       cost
-        ? "내 옷장에 담고 저장했어요. -" + points(cost)
-        : "아바타를 저장했어요.",
+        ? tr("내 옷장에 담고 저장했어요. -{0}", points(cost))
+        : tr("아바타를 저장했어요."),
     );
   }
   function confirm() {
     if (!cost) return void run(persist);
     open({
-      title: "아이템 구매",
-      label: points(cost) + " 사용하고 저장",
+      title: tr("아이템 구매"),
+      label: tr("{0} 사용하고 저장", points(cost)),
       onSubmit: persist,
       content: (
         <div className="avOrder">
           {fresh.map((item) => (
             <div className="between" key={item.id}>
-              <b>{item.name}</b>
+              <b>{tr.item(item.name)}</b>
               {points(item.price)}
             </div>
           ))}
           <div className="between">
-            <span>구매 후 잔액</span>
+            <span>{tr("구매 후 잔액")}</span>
             <Credit n={available - cost} />
           </div>
-          <small>{recoveryWarning}</small>
+          <small>{tr(recoveryWarning)}</small>
         </div>
       ),
     });
   }
   function guide() {
     open({
-      title: "내 포인트",
-      label: "확인",
+      title: tr("내 포인트"),
+      label: tr("확인"),
       content: (
         <div className="avOrder">
           <div className="between">
-            읽은 성경 {wallet.chapters.toLocaleString("ko-KR")}장
+            {tr("읽은 성경 {0}장", wallet.chapters.toLocaleString(tr.locale))}
             <b>+{points(wallet.chapters)}</b>
           </div>
           <div className="between">
-            묵상 댓글 {wallet.comments.toLocaleString("ko-KR")}개
+            {tr("묵상 댓글 {0}개", wallet.comments.toLocaleString(tr.locale))}
             <b>+{points(wallet.comments)}</b>
           </div>
           <div className="between">
-            아이템 구매<b>-{points(wallet.spent)}</b>
+            {tr("아이템 구매")}
+            <b>-{points(wallet.spent)}</b>
           </div>
           <div className="between">
-            랜덤 꾸미기<b>-{points(wallet.randomSpent ?? 0)}</b>
+            {tr("랜덤 꾸미기")}
+            <b>-{points(wallet.randomSpent ?? 0)}</b>
           </div>
           {netPoints(wallet) < 0 && (
             <div className="between">
-              다음 적립 시 정산할 금액<b>{points(-netPoints(wallet))}</b>
+              {tr("다음 적립 시 정산할 금액")}
+              <b>{points(-netPoints(wallet))}</b>
             </div>
           )}
           <div className="between">
-            현재 잔액
+            {tr("현재 잔액")}
             <Credit n={available} />
           </div>
           <small>
-            모든 연도의 저장된 읽기 기록과 묵상 댓글을 합산해요. 다시 읽은 장도
-            1장에 1P씩 쌓여요.
+            {tr(
+              "모든 연도의 저장된 읽기 기록과 묵상 댓글을 합산해요. 다시 읽은 장도 1장에 1P씩 쌓여요.",
+            )}
           </small>
           <small>
-            읽기 횟수를 줄이거나 댓글을 삭제하면 그만큼 차감돼요.{" "}
-            {recoveryWarning}
-            회수된 아이템은 다시 구매할 수 있어요.
+            {tr(
+              "읽기 횟수를 줄이거나 댓글을 삭제하면 그만큼 차감돼요. {0} 회수된 아이템은 다시 구매할 수 있어요.",
+              tr(recoveryWarning),
+            )}
           </small>
           <small>
-            랜덤 꾸미기는 한 번에 {points(RANDOM_COST)}예요. {randomSettlement}
+            {tr(
+              "랜덤 꾸미기는 한 번에 {0}예요. {1}",
+              points(RANDOM_COST),
+              tr(randomSettlement),
+            )}
           </small>
         </div>
       ),
@@ -380,7 +397,11 @@ export function Wardrobe() {
               ? look.background === scene.index
               : look[kind] === id;
             const owned = wallet.owned.includes(id);
-            const label = owned ? "보유" : !price ? "무료" : points(price);
+            const label = owned
+              ? tr("보유")
+              : !price
+                ? tr("무료")
+                : points(price);
             return (
               <button
                 key={id}
@@ -419,7 +440,7 @@ export function Wardrobe() {
                     <Check size={14} />
                   </span>
                 )}
-                <b>{name}</b>
+                <b>{tr.item(name)}</b>
                 <span className={price && !owned ? "avPrice" : "avFree"}>
                   {!!price && !owned && <Coins size={14} />}
                   {label}
@@ -433,28 +454,30 @@ export function Wardrobe() {
   return (
     <>
       <div className="avTitle between">
-        <h1>아바타 꾸미기</h1>
+        <h1>{tr("아바타 꾸미기")}</h1>
         <button
           onClick={guide}
           className="avBalance"
-          aria-label={"포인트 내역 " + points(available)}
+          aria-label={tr("포인트 내역 {0}", points(available))}
         >
           <Credit n={available} />
           <Info size={17} />
         </button>
       </div>
       <div className="avLayout">
-        <section className="card avStudio" aria-label="아바타 미리보기">
+        <section className="card avStudio" aria-label={tr("아바타 미리보기")}>
           <div className="avPortrait">
             <AvatarArt look={look} />
           </div>
           <div className="avFit">
             <div className="avName" aria-live="polite">
-              <b>{outfits[look.outfit].name}</b>
+              <b>{tr.item(outfits[look.outfit].name)}</b>
               <small>
                 {[
-                  look.prop !== "none" || !theme ? props[look.prop].name : "",
-                  theme?.name,
+                  look.prop !== "none" || !theme
+                    ? tr.item(props[look.prop].name)
+                    : "",
+                  theme && tr.item(theme.name),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -465,10 +488,10 @@ export function Wardrobe() {
                 className="soft"
                 onClick={() => setDraft(null)}
                 disabled={!dirty}
-                title="저장한 모습으로 돌아가기"
+                title={tr("저장한 모습으로 돌아가기")}
               >
                 <RotateCcw size={16} />
-                원래대로
+                {tr("원래대로")}
               </button>
               <button
                 className="soft"
@@ -476,12 +499,12 @@ export function Wardrobe() {
                 disabled={busy || !canRoll}
                 title={
                   canRoll
-                    ? "무료와 보유 아이템만 사용"
-                    : points(RANDOM_COST - available) + " 부족해요"
+                    ? tr("무료와 보유 아이템만 사용")
+                    : tr("{0} 부족해요", points(RANDOM_COST - available))
                 }
               >
                 <Dices size={17} />
-                랜덤 {points(RANDOM_COST)}
+                {tr("랜덤 {0}", points(RANDOM_COST))}
               </button>
             </div>
             <button
@@ -489,7 +512,7 @@ export function Wardrobe() {
               className="avToggle"
               onClick={() => setDraft({ version, look, visible: !visible })}
             >
-              프로필에 사용
+              {tr("프로필에 사용")}
               <i />
             </button>
           </div>
@@ -499,21 +522,21 @@ export function Wardrobe() {
             onClick={confirm}
           >
             {short ? (
-              points(cost - available) + " 부족해요"
+              tr("{0} 부족해요", points(cost - available))
             ) : cost ? (
               <>
                 <ShoppingBag size={18} />
-                구매하고 저장 · {points(cost)}
+                {tr("구매하고 저장 · {0}", points(cost))}
               </>
             ) : (
               <>
                 <Check size={18} />
-                아바타 저장
+                {tr("아바타 저장")}
               </>
             )}
           </button>
         </section>
-        <section className="card avShop" aria-label="아이템 선택">
+        <section className="card avShop" aria-label={tr("아이템 선택")}>
           <div className="avTabs">
             {tabs.map(([label, Icon]) => (
               <button
@@ -522,7 +545,7 @@ export function Wardrobe() {
                 aria-pressed={tab === label}
               >
                 <Icon size={18} />
-                {label}
+                {tr(label)}
               </button>
             ))}
           </div>
@@ -532,21 +555,21 @@ export function Wardrobe() {
             <>
               {(tab === "의상" || closet) && (
                 <>
-                  {closet && <h2>의상</h2>}
+                  {closet && <h2>{tr("의상")}</h2>}
                   {grid("outfit")}
                 </>
               )}
               {(tab === "소품" || closet) && (
                 <>
-                  {closet && <h2>소품</h2>}
+                  {closet && <h2>{tr("소품")}</h2>}
                   {grid("prop")}
                 </>
               )}
               {(tab === "배경" || closet) && (
                 <>
-                  {closet && <h2>배경</h2>}
+                  {closet && <h2>{tr("배경")}</h2>}
                   <Features look={look} choose={choose} backgroundOnly />
-                  <h2>풍경</h2>
+                  <h2>{tr("풍경")}</h2>
                   {grid("background")}
                 </>
               )}
