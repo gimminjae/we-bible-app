@@ -3,7 +3,7 @@ import { AppState, Keyboard, Platform } from 'react-native';
 import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from './google-mobile-ads';
 import { requestNativeAd, type PreparedNativeAd } from './native-ad';
 
-const pagesPerAd = 3;
+const pagesPerAd = 5;
 const maxAge = 50 * 60_000;
 type Session = {
   route: (path: string) => void;

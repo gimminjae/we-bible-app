@@ -66,18 +66,18 @@ async function app({ os = 'ios', dev = true, env = {}, enabled = true } = {}) {
   };
 }
 
-test('only the third, sixth and ninth transitions present a card, including tab and back', async () => {
+test('only transitions 5, 10 and 15 present a card, including tab and back', async () => {
   const a = await app();
   assert.equal(a.calls.length, 0);
-  for (let n = 1; n <= 9; n++) {
+  for (let n = 1; n <= 15; n++) {
     const path = n % 2 ? '/mypage' : '/';
     a.route(path);
     a.route(path);
     a.route('/modal');
     a.route(path);
-    if (n % 3 === 1) await a.ready();
-    assert.equal(a.shown.filter(Boolean).length, Math.floor(n / 3));
-    if (n % 3 === 0) {
+    if (n % 5 === 1) await a.ready();
+    assert.equal(a.shown.filter(Boolean).length, Math.floor(n / 5));
+    if (n % 5 === 0) {
       const card = a.calls.at(-1).ad;
       assert.equal(a.shown.at(-1), card);
       assert.equal(card.id, 'native-test-id');
@@ -99,12 +99,16 @@ test('church reading pages share the native count and stale bridge events are ig
   a.route('/church-reading'); // legacy redirect, not another transition
   a.route('/churches/15');
   await a.reader('28'); // late callback from a different community
+  await a.reader('15');
+  await a.reader('15');
   assert.equal(a.shown.length, 0);
   await a.reader('15');
   assert.equal(a.shown.length, 1);
   a.close();
   await a.reader('15');
   await a.ready();
+  await a.reader('15');
+  await a.reader('15');
   a.route('/churches');
   await a.reader('15');
   assert.equal(a.shown.length, 2);
@@ -112,15 +116,19 @@ test('church reading pages share the native count and stale bridge events are ig
   assert.equal(a.shown.length, 3);
 });
 
-test('a missed third page never pops up later when a request resolves', async () => {
+test('a card loaded after transition 5 waits until transition 10', async () => {
   const a = await app();
   a.route('/mypage');
   a.route('/settings');
+  a.route('/mypage');
+  a.route('/');
   a.route('/churches');
   assert.equal(a.calls.length, 1);
   await a.ready();
   a.route('/mypage');
   a.route('/settings');
+  a.route('/mypage');
+  a.route('/');
   assert.equal(a.shown.length, 0);
   a.route('/churches');
   assert.equal(a.shown.length, 1);
@@ -131,6 +139,8 @@ test('new reward, auth redirects, background and keyboard prevent interruptions'
   a.route('/mypage');
   await a.ready();
   a.route('/settings');
+  a.route('/mypage');
+  a.route('/churches');
   a.reward();
   a.route('/');
   a.route('/auth/callback');
@@ -140,12 +150,16 @@ test('new reward, auth redirects, background and keyboard prevent interruptions'
   a.native.AppState.currentState = 'active';
   a.route('/mypage');
   a.route('/churches');
+  a.route('/');
+  a.route('/mypage');
   assert.equal(a.shown.length, 0);
   a.native.Keyboard.isVisible = () => true;
   a.route('/settings');
   a.native.Keyboard.isVisible = () => false;
   a.route('/mypage');
   a.route('/settings');
+  a.route('/mypage');
+  a.route('/');
   assert.equal(a.shown.length, 0);
   a.route('/churches');
   assert.equal(a.shown.length, 1);
@@ -189,6 +203,8 @@ test('release reuses existing native IDs and defaults with no extra setting', as
     a.route('/a');
     a.route('/b');
     a.route('/c');
+    a.route('/d');
+    a.route('/e');
     assert.equal(a.calls.length, 0);
     assert.equal(a.shown.length, 0);
   }
