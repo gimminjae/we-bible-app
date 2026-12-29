@@ -1,6 +1,9 @@
 import { AdBannerPreview } from "@/components/ads/ad-banner-preview";
 
+import type { PreparedNativeAd } from '@/lib/native-ad';
+
 type AdNativeCardProps = {
+  prepared?: PreparedNativeAd;
   className?: string;
 };
 

@@ -74,7 +74,6 @@ export type AppContext = {
   ) => Promise<ChangeResult>;
   run: (f: () => Promise<unknown>) => Promise<void>;
   exit: () => void;
-  recordProgress: () => void;
   doc: Document;
   pickPhoto: () => Promise<string | null>;
 };

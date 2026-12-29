@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, usePathname } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import 'react-native-url-polyfill/auto';
@@ -14,14 +14,28 @@ import { appColors, featureColors } from '@/constants/app-design';
 import { AuthProvider } from '@/contexts/auth-context';
 import { ToastProvider } from '@/contexts/toast-context';
 import '@/global.css';
-import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from '@/lib/google-mobile-ads';
-import { startTaskAds } from '@/lib/task-ads';
+import { dismissNavigationAd, recordRoute, startNavigationAds } from '@/lib/navigation-ads';
+import type { PreparedNativeAd } from '@/lib/native-ad';
+import { NativeAdModal } from '@/components/ads/native-ad-modal';
+import { useI18n } from '@/utils/i18n';
 
 const queryClient = new QueryClient();
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
+
+function NavigationAdHost() {
+  const [card, setCard] = useState<PreparedNativeAd | null>(null);
+  const { t } = useI18n();
+  const pathname = usePathname();
+  useEffect(() => startNavigationAds(setCard), []);
+  useEffect(() => { recordRoute(pathname); }, [pathname]);
+
+  return card ? (
+    <NativeAdModal title={t('common.advertisement')} prepared={card} onClose={dismissNavigationAd} />
+  ) : null;
+}
 
 function RootLayoutContent() {
   const { theme } = useAppSettings();
@@ -37,26 +51,6 @@ function RootLayoutContent() {
     },
   };
 
-  useEffect(() => {
-    if (!canUseGoogleMobileAds()) return;
-
-    let active = true;
-    let stop: (() => void) | undefined;
-    loadGoogleMobileAdsModule()
-      .then(async (mod) => {
-        if (!mod || !active) return;
-        await mod.default().initialize();
-        if (active) stop = startTaskAds(mod);
-      })
-      .catch(() => {
-        // Ignore initialization in environments without native module (e.g. Expo Go).
-      });
-    return () => {
-      active = false;
-      stop?.();
-    };
-  }, []);
-
   return (
     <GluestackUIProvider mode={theme}>
       <ThemeProvider value={navigationTheme}>
@@ -68,6 +62,7 @@ function RootLayoutContent() {
             <Stack.Screen name="native-reader" options={{ headerShown: false, title: 'Bible Reader' }} />
             <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
           </Stack>
+          <NavigationAdHost />
         </ToastProvider>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       </ThemeProvider>

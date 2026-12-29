@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 
 import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from "@/lib/google-mobile-ads";
-import { pauseTaskAds } from "@/lib/task-ads";
+import { resetAdCount } from "@/lib/navigation-ads";
 
 const REWARDED_TEST_ID = "ca-app-pub-3940256099942544/5224354917";
 
@@ -71,7 +71,7 @@ export function useRewardedAd() {
     if (!ad || !api || !loaded) return Promise.reject(new Error("Ad not loaded"));
 
     return new Promise((resolve, reject) => {
-      pauseTaskAds();
+      resetAdCount();
       resolveRef.current = resolve;
       rejectRef.current = reject;
 
@@ -83,7 +83,7 @@ export function useRewardedAd() {
         setLoaded(false);
       });
       const unsubClosed = ad.addAdEventListener(api.AdEventType.CLOSED, () => {
-        pauseTaskAds();
+        resetAdCount();
         if (rejectRef.current) rejectRef.current(new Error("Ad closed without reward"));
         rejectRef.current = null;
         resolveRef.current = null;

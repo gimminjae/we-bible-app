@@ -6,8 +6,6 @@ import { EditableChapterReadCountGrid } from "@/components/plans/editable-chapte
 import { useAppSettings } from "@/contexts/app-settings"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/contexts/toast-context"
-import { useReadingExit } from "@/hooks/use-task-ad"
-import { hasNewReading } from "@/lib/task-ad-policy"
 import { useLoading } from "@/hooks/use-loading"
 import {
   countReadChapters,
@@ -119,7 +117,6 @@ export default function PlanDetailScreen() {
   const { currentUser, dataUserId, isConfigured, isLoadingSession, isSyncingData } = useAuth()
   const params = useLocalSearchParams<{ id?: string }>()
   const planId = useMemo(() => Number(params.id || 0), [params.id])
-  const { recorded, leave } = useReadingExit(`personal:${dataUserId}:${planId}`)
   const [plan, setPlan] = useState<PlanRecord | null>(null)
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<"ot" | "nt">("ot")
@@ -242,7 +239,7 @@ export default function PlanDetailScreen() {
     >
       <ScreenHeader
         title={plan.planName}
-        onBack={leave}
+        onBack={() => router.back()}
         icon="calendar-outline"
         tone="bible"
         right={
@@ -415,8 +412,7 @@ export default function PlanDetailScreen() {
           bookIndex={chapterModalBookIndex}
           db={db}
           appLanguage={appLanguage}
-          onSaved={(added) => {
-            if (added) recorded()
+          onSaved={() => {
             load()
             setChapterModalBookIndex(null)
           }}
@@ -434,7 +430,7 @@ type ChapterEditDrawerProps = {
   bookIndex: number
   db: SQLiteDatabase
   appLanguage: string
-  onSaved: (added: boolean) => void
+  onSaved: () => void
   t: (key: string) => string
 }
 
@@ -517,7 +513,7 @@ function ChapterEditDrawer({
         plan.goalStatus[bookIndex] ?? [],
         localStatus[bookIndex] ?? [],
       )
-      onSaved(hasNewReading(plan.goalStatus, localStatus))
+      onSaved()
     })
   }
 

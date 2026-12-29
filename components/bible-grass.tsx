@@ -6,8 +6,8 @@ import { useSQLiteContext } from "expo-sqlite"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native"
 
-import { pauseTaskAds } from "@/lib/task-ads"
-import { AdNativeCard } from "@/components/ads/ad-native-card"
+import { resetAdCount } from "@/lib/navigation-ads"
+import { NativeAdModal } from "@/components/ads/native-ad-modal"
 import { useAppSettings } from "@/contexts/app-settings"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/contexts/toast-context"
@@ -69,7 +69,6 @@ const GRASS_THEME_OPTIONS: GrassColorTheme[] = [
   "purple",
   "sky",
 ]
-const REWARD_MODAL_CLOSE_DELAY_SECONDS = 5
 
 function toDateString(d: Date): string {
   const pad = (n: number) => n.toString().padStart(2, "0")
@@ -271,7 +270,6 @@ export function BibleGrass() {
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [grassTheme, setGrassTheme] = useState<GrassColorTheme>("green")
   const [rewardModalAction, setRewardModalAction] = useState<RewardModalAction | null>(null)
-  const [rewardModalSecondsLeft, setRewardModalSecondsLeft] = useState(0)
   const [rewardModalSubmitting, setRewardModalSubmitting] = useState(false)
   const [isLoadingData, setIsLoadingData] = useState(true)
 
@@ -360,20 +358,6 @@ export function BibleGrass() {
     setSelectedDate(null)
   }, [selectedYear])
 
-  useEffect(() => {
-    if (!rewardModalAction) {
-      setRewardModalSecondsLeft(0)
-      return
-    }
-
-    setRewardModalSecondsLeft(REWARD_MODAL_CLOSE_DELAY_SECONDS)
-    const countdownId = setInterval(() => {
-      setRewardModalSecondsLeft((prev) => (prev <= 1 ? 0 : prev - 1))
-    }, 1000)
-
-    return () => clearInterval(countdownId)
-  }, [rewardModalAction])
-
   const monthLabels = useMemo(
     () => getMonthLabels(selectedYear),
     [selectedYear],
@@ -404,11 +388,8 @@ export function BibleGrass() {
     return candidates[randomIdx]
   }, [])
 
-  const rewardModalClosable = rewardModalSecondsLeft <= 0 && !rewardModalSubmitting
-  const rewardModalVisible = rewardModalAction !== null
-
   const openRewardModal = useCallback((action: RewardModalAction) => {
-    pauseTaskAds()
+    resetAdCount()
     setRewardModalSubmitting(false)
     setRewardModalAction(action)
   }, [])
@@ -467,9 +448,9 @@ export function BibleGrass() {
   }, [canFillSelectedDate, openRewardModal, selectedDate, t])
 
   const handleCloseRewardModal = useCallback(async () => {
-    if (!rewardModalAction || !rewardModalClosable || rewardModalSubmitting) return
+    if (!rewardModalAction || rewardModalSubmitting) return
 
-    pauseTaskAds()
+    resetAdCount()
     const nextAction = rewardModalAction
     setRewardModalSubmitting(true)
     setRewardModalAction(null)
@@ -483,15 +464,12 @@ export function BibleGrass() {
     } finally {
       setRewardModalSubmitting(false)
     }
-  }, [handleChangeColorTheme, handleFillPastGrass, rewardModalAction, rewardModalClosable, rewardModalSubmitting])
+  }, [handleChangeColorTheme, handleFillPastGrass, rewardModalAction, rewardModalSubmitting])
 
   const rewardModalTitle =
     rewardModalAction === "fillGrass" ? t("grass.fillTitle") : t("grass.changeColorTitle")
   const rewardModalMessage =
     rewardModalAction === "fillGrass" ? t("grass.fillConfirm") : t("grass.changeColorConfirm")
-  const rewardModalCloseLabel = rewardModalClosable
-    ? t("grass.rewardModalClose")
-    : t("grass.rewardModalCloseLocked").replace("{seconds}", String(rewardModalSecondsLeft))
 
   return (
     <View
@@ -760,72 +738,14 @@ export function BibleGrass() {
         </Pressable>
       </Modal>
 
-      <Modal
-        visible={rewardModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => {}}
-      >
-        <Pressable className="flex-1 bg-black/40 justify-center px-5">
-          <Pressable
-            className="rounded-3xl border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-900"
-            style={{ width: '100%', maxWidth: dialogMaxWidth, alignSelf: 'center', paddingHorizontal: scale(18), paddingVertical: scale(18) }}
-            onPress={(e) => e.stopPropagation()}
-          >
-            <Text
-              className="font-bold text-gray-900 dark:text-white"
-              style={{ fontSize: moderateScale(18) }}
-            >
-              {rewardModalTitle}
-            </Text>
-
-            <Text
-              className="mt-3 text-gray-700 dark:text-gray-300"
-              style={{ fontSize: moderateScale(14), lineHeight: moderateScale(22) }}
-            >
-              {rewardModalMessage}
-            </Text>
-
-            <View
-              className="mt-4 rounded-2xl bg-gray-100 dark:bg-gray-800"
-              style={{ paddingHorizontal: scale(14), paddingVertical: scale(12) }}
-            >
-              <Text
-                className="text-gray-600 dark:text-gray-300"
-                style={{ fontSize: moderateScale(13), lineHeight: moderateScale(20) }}
-              >
-                {t("grass.rewardModalDescription")}
-              </Text>
-            </View>
-
-            <AdNativeCard className="mt-5" />
-
-            <Pressable
-              onPress={() => {
-                void handleCloseRewardModal()
-              }}
-              disabled={!rewardModalClosable}
-              className={`mt-3 items-center justify-center rounded-2xl border ${
-                rewardModalClosable
-                  ? "border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
-                  : "border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-800"
-              }`}
-              style={{ minHeight: scale(44) }}
-            >
-              <Text
-                className={
-                  rewardModalClosable
-                    ? "font-medium text-gray-700 dark:text-gray-200"
-                    : "font-medium text-gray-400 dark:text-gray-500"
-                }
-                style={{ fontSize: moderateScale(14) }}
-              >
-                {rewardModalCloseLabel}
-              </Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {rewardModalAction && (
+        <NativeAdModal
+          title={rewardModalTitle}
+          message={rewardModalMessage}
+          description={t("grass.rewardModalDescription")}
+          onClose={handleCloseRewardModal}
+        />
+      )}
 
       <Modal
         visible={guideOpen}

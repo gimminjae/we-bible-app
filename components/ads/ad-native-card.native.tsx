@@ -1,89 +1,59 @@
 import { AdBannerPreview } from "@/components/ads/ad-banner-preview";
 import { useResponsive } from "@/hooks/use-responsive";
 import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from "@/lib/google-mobile-ads";
-import { useEffect, useMemo, useState } from "react";
+import { requestNativeAd, type PreparedNativeAd } from "@/lib/native-ad";
+import { useEffect, useState } from "react";
 import { Image, Platform, Text, View } from "react-native";
 
 type AdNativeCardProps = {
   className?: string;
+  prepared?: PreparedNativeAd;
 };
 
-const NATIVE_UNIT_IDS = {
-  ios: "ca-app-pub-4493633870090510/7025944165",
-  android: "ca-app-pub-4493633870090510/2846046065",
-} as const;
-
-export function AdNativeCard({ className }: AdNativeCardProps) {
+export function AdNativeCard({ className, prepared }: AdNativeCardProps) {
   const { scale } = useResponsive();
-  const [nativeAd, setNativeAd] = useState<any>(null);
-  const [adApi, setAdApi] = useState<any>(null);
+  const [local, setLocal] = useState<PreparedNativeAd | null>(null);
   const hasNativeAdsModule = canUseGoogleMobileAds();
 
-  const productionUnitId = useMemo(() => {
-    if (Platform.OS === "ios") {
-      return process.env.EXPO_PUBLIC_ADMOB_NATIVE_IOS_UNIT_ID || process.env.EXPO_PUBLIC_ADMOB_NATIVE_UNIT_ID || NATIVE_UNIT_IDS.ios;
-    }
-
-    return process.env.EXPO_PUBLIC_ADMOB_NATIVE_ANDROID_UNIT_ID || process.env.EXPO_PUBLIC_ADMOB_NATIVE_UNIT_ID || NATIVE_UNIT_IDS.android;
-  }, []);
-
   useEffect(() => {
-    if (!hasNativeAdsModule) return;
-
+    // Task modals already have a loaded card, owned by the task controller.
+    if (prepared || !hasNativeAdsModule) return;
     let mounted = true;
-    let loadedAd: any;
-
+    let owned: PreparedNativeAd | undefined;
     loadGoogleMobileAdsModule()
-      .then((mod) => {
-        if (!mounted || !mod) return undefined;
-
-        const unitId = __DEV__ ? mod.TestIds.NATIVE : productionUnitId;
-        setAdApi(mod);
-
-        return mod.NativeAd.createForAdRequest(unitId, {
-          adChoicesPlacement: mod.NativeAdChoicesPlacement.TOP_RIGHT,
-          aspectRatio: mod.NativeMediaAspectRatio.LANDSCAPE,
-          startVideoMuted: true,
-        });
-      })
-      .then((ad) => {
-        if (!ad) return;
-        loadedAd = ad;
+      .then(async (api) => {
+        if (!mounted || !api) return;
+        const card = await requestNativeAd(api);
         if (!mounted) {
-          ad.destroy();
+          card.ad.destroy();
           return;
         }
-        setNativeAd(ad);
+        owned = card;
+        setLocal(card);
       })
       .catch(() => {
-        // Keep the modal usable even when the ad is unavailable.
+        // Keep the reward modal usable even when the ad is unavailable.
       });
-
     return () => {
       mounted = false;
-      loadedAd?.destroy();
+      owned?.ad.destroy();
     };
-  }, [hasNativeAdsModule, productionUnitId]);
+  }, [hasNativeAdsModule, prepared]);
 
-  if (__DEV__ && (!hasNativeAdsModule || !nativeAd || !adApi)) {
+  const card = prepared ?? local;
+  if (!card) {
+    if (!__DEV__) return null;
     return (
       <AdBannerPreview
         className={className}
-        label={
-          hasNativeAdsModule
-            ? "\uB124\uC774\uD2F0\uBE0C \uAD11\uACE0 \uBBF8\uB9AC\uBCF4\uAE30 (\uAC1C\uBC1C\uD658\uACBD)"
-            : "\uB124\uC774\uD2F0\uBE0C \uAD11\uACE0 \uBBF8\uB9AC\uBCF4\uAE30 (Expo Go)"
-        }
+        label={hasNativeAdsModule ? "네이티브 광고 미리보기 (개발환경)" : "네이티브 광고 미리보기 (Expo Go)"}
         slotText="AdMob Native"
         slotMinHeight={Math.max(scale(180), 180)}
       />
     );
   }
 
-  if (!hasNativeAdsModule || !nativeAd || !adApi) {
-    return null;
-  }
-
+  const { api: adApi, ad: nativeAd } = card;
   const NativeAdView = adApi.NativeAdView;
   const NativeAsset = adApi.NativeAsset;
   const NativeMediaView = adApi.NativeMediaView;

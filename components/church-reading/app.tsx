@@ -56,7 +56,8 @@ type Props = {
   churchName: string;
   invoke: Bridge;
   pickPhoto: () => Promise<string | null>;
-  onExit: (recorded?: boolean) => Promise<void>;
+  onExit: () => Promise<void>;
+  onPageChange: () => Promise<void>;
   back: number;
   resume: number;
 };
@@ -66,6 +67,7 @@ export default function ReadingApp({
   invoke,
   pickPhoto,
   onExit,
+  onPageChange,
   back,
   resume,
 }: Props) {
@@ -77,8 +79,20 @@ export default function ReadingApp({
   const [toast, notify] = useState("");
   const [pending, setPending] = useState<View | null>(null);
   const [cache] = useState(() => new ScreenCache());
+  // Report only committed screen changes. Refreshes, filters, book selection,
+  // drafts and modal state do not represent a new page.
+  const lastPage = useRef<string | null>(null);
+  const page = !data ? null
+    : view.path === "/departments" ? [view.path, view.department].join(":")
+    : view.path === "/reading" ? [view.path, data.owner.id, data.sheet?.id, !!view.chapter].join(":")
+    : view.path;
+  useEffect(() => {
+    const previous = lastPage.current;
+    lastPage.current = page;
+    if (page && previous && previous !== page) void onPageChange().catch(() => {});
+  }, [page, onPageChange]);
+
   const lock = useRef(false);
-  const progressSaved = useRef(false);
   const draftRef = useRef<{
     owner: string;
     year: number;
@@ -186,8 +200,7 @@ export default function ReadingApp({
     guard(() => move(v), v);
   };
   function exit() {
-    const completed = progressSaved.current && !draftRef.current && !error;
-    guard(() => void onExit(completed));
+    guard(() => void onExit());
   }
   function previous() {
     if (modal) {
@@ -316,7 +329,6 @@ export default function ReadingApp({
         data,
         view,
         draftRef,
-        recordProgress: () => { progressSaved.current = true; },
         go,
         reload,
         open,
