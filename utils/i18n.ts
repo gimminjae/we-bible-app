@@ -536,7 +536,7 @@ const messages = {
       emptyTeamPlans: "등록된 팀 계획이 없습니다.",
       createTeamTitle: "팀 만들기",
       createTeamDescription:
-        "공동체 내에서 팀을 만들어 팀별 계획을 운영할 수 있어요.",
+        "팀을 만들면 성경읽기 부서에 연동돼요. 팀장은 해당 부서의 임원으로 참여해요.",
       createTeam: "팀 생성",
       teamCreateFailed: "팀 생성에 실패했어요.",
       teamNamePlaceholder: "팀 이름을 입력하세요",
@@ -565,9 +565,9 @@ const messages = {
       teamRankingList: "팀 평균 및 등수",
       rankLabel: "{rank}위",
       privateValue: "비공개",
-      sharedPlanVisibilityTitle: "공통 읽기표 공개 설정",
+      sharedPlanVisibilityTitle: "기존 공용 읽기표 공개 설정",
       sharedPlanVisibilityDescription:
-        "공동체 공통 읽기표에서 회원 진행도와 등수 공개 범위를 설정할 수 있어요.",
+        "마이페이지에 보관된 기존 공용 읽기표에 적용돼요. 새 읽기표의 공개 범위는 공동체 홈의 관리 메뉴에서 설정해 주세요.",
       sharedPlanRankingVisibilityLabel: "회원/팀 등수 공개",
       sharedPlanRankingVisibilityEnabledHint: "회원과 팀의 순위를 공동체 구성원이 볼 수 있어요.",
       sharedPlanRankingVisibilityDisabledHint: "회원과 팀의 순위는 관리자만 볼 수 있어요.",
@@ -1399,7 +1399,7 @@ const messages = {
       emptyTeamPlans: "No team plans yet.",
       createTeamTitle: "Create Team",
       createTeamDescription:
-        "Create teams inside the community and manage team-based plans.",
+        "Teams sync to reading groups. Their leaders can manage the group's reading plan.",
       createTeam: "Create team",
       teamCreateFailed: "Failed to create team.",
       teamNamePlaceholder: "Enter team name",
@@ -1428,9 +1428,9 @@ const messages = {
       teamRankingList: "Team averages and ranks",
       rankLabel: "#{rank}",
       privateValue: "Private",
-      sharedPlanVisibilityTitle: "Shared plan visibility",
+      sharedPlanVisibilityTitle: "Legacy shared plan visibility",
       sharedPlanVisibilityDescription:
-        "Choose whether community members can see shared-plan rankings and progress.",
+        "Applies to existing shared plans in My Page. Set permissions for new reading charts under Management on the community home screen.",
       sharedPlanRankingVisibilityLabel: "Show member/team rankings",
       sharedPlanRankingVisibilityEnabledHint:
         "Community members can see the ranking order of members and teams.",

@@ -174,7 +174,7 @@ export function Logs() {
   );
 }
 export function Profile() {
-  const { data: d, exit, go } = useApp();
+  const { data: d, exit, go, openSection } = useApp();
   const me = d.me;
   return (
     <>
@@ -227,9 +227,14 @@ export function Profile() {
             <ChevronRight />
           </button>
         )}
-        <button className="listrow red" onClick={exit}>
+        <button className="listrow" onClick={() => openSection("members")}>
+          <Users size={18} />
+          <b className="grow">공동체 정보 · 회원</b>
+          <ChevronRight />
+        </button>
+        <button className="listrow" onClick={exit}>
           <LogOut size={18} />
-          공동체로 돌아가기
+          공동체 목록으로
         </button>
       </div>
       <Logs />
@@ -259,7 +264,7 @@ function DepartmentSelect({
   );
 }
 export function Admin() {
-  const { data: d, save, open, go, view } = useApp();
+  const { data: d, save, open, go, view, openSection } = useApp();
   const [search, set] = useState("");
   const tab = view.all || "members";
   function member(m: Managed) {
@@ -313,8 +318,9 @@ export function Admin() {
             </Toggle>
           )}
           <small>
-            공동체 가입·탈퇴 및 대표·부관리자 지정은 공동체에서 관리합니다. 부서
-            변경 시 추가 임원 지정이 해제되고 다음 달부터 새 부서에 합산됩니다.
+            가입 승인과 대표·부관리자 지정은 공동체 회원 화면에서 할 수
+            있습니다. 부서 변경 시 추가 임원 지정이 해제되고 다음 달부터 새
+            부서에 합산됩니다.
           </small>
         </>
       ),
@@ -361,7 +367,13 @@ export function Admin() {
   }
   return (
     <>
-      <Title title="성경읽기 관리" />
+      <Title title="관리">
+        {d.me.church_role !== "member" && (
+          <button className="chip" onClick={() => openSection("members")}>
+            <Users size={16} /> 가입 관리 <ChevronRight size={15} />
+          </button>
+        )}
+      </Title>
       <div className="tabs">
         {[
           ["members", "회원"],

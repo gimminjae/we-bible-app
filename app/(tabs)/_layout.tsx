@@ -1,4 +1,4 @@
-import { Tabs } from 'expo-router';
+import { Tabs, usePathname } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,6 +36,9 @@ export default function TabLayout() {
   const { t } = useI18n();
   const { moderateScale, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
+  // Inside a community, the community menu or the current section owns navigation.
+  const inChurch = /^\/churches\/\d+(?:\/(?:community|members|prayers|metadata-fields)(?:\/.*)?)?\/?$/.test(pathname);
   const iconSize = isTablet ? moderateScale(22, 0.3) : 24;
 
   return (
@@ -51,6 +54,7 @@ export default function TabLayout() {
           fontWeight: '600',
         },
         tabBarStyle: {
+          display: inChurch ? 'none' : 'flex',
           backgroundColor: appColors[theme].surface,
           borderTopColor: appColors[theme].border,
           paddingTop: 8,

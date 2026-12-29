@@ -7,7 +7,7 @@ const pagesPerAd = 3;
 const maxAge = 50 * 60_000;
 type Session = {
   route: (path: string) => void;
-  readingPage: () => void;
+  readingPage: (churchId: string) => void;
   dismiss: () => void;
   reset: () => void;
 };
@@ -64,7 +64,7 @@ export function startNavigationAds(present: (card: PreparedNativeAd | null) => v
   }
 
   function route(next: string) {
-    if (!next || next === '/modal' || path === next) return;
+    if (!next || next === '/modal' || next === '/church-reading' || path === next) return;
     if (next.startsWith('/auth/')) {
       path = undefined;
       pages = 0;
@@ -84,7 +84,7 @@ export function startNavigationAds(present: (card: PreparedNativeAd | null) => v
 
   const session: Session = {
     route,
-    readingPage: () => { if (path === '/church-reading') transition(); },
+    readingPage: churchId => { if (path === `/churches/${churchId}`) transition(); },
     dismiss,
     reset: () => { pages = 0; },
   };
@@ -112,8 +112,8 @@ export function recordRoute(path: string) {
 }
 
 // Expo DOM calls native functions asynchronously. No member data crosses here.
-export async function recordReadingPage() {
-  current?.readingPage();
+export async function recordReadingPage(churchId: string) {
+  current?.readingPage(churchId);
 }
 
 export function resetAdCount() {
