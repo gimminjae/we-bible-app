@@ -6,6 +6,7 @@ import { useSQLiteContext } from "expo-sqlite"
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native"
 
+import { pauseTaskAds } from "@/lib/task-ads"
 import { AdNativeCard } from "@/components/ads/ad-native-card"
 import { useAppSettings } from "@/contexts/app-settings"
 import { useAuth } from "@/contexts/auth-context"
@@ -407,6 +408,7 @@ export function BibleGrass() {
   const rewardModalVisible = rewardModalAction !== null
 
   const openRewardModal = useCallback((action: RewardModalAction) => {
+    pauseTaskAds()
     setRewardModalSubmitting(false)
     setRewardModalAction(action)
   }, [])
@@ -467,6 +469,7 @@ export function BibleGrass() {
   const handleCloseRewardModal = useCallback(async () => {
     if (!rewardModalAction || !rewardModalClosable || rewardModalSubmitting) return
 
+    pauseTaskAds()
     const nextAction = rewardModalAction
     setRewardModalSubmitting(true)
     setRewardModalAction(null)

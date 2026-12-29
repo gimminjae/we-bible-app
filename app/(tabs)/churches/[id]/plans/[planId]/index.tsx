@@ -12,6 +12,8 @@ import { LoadingScreen } from '@/components/ui/loading-screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { useToast } from '@/contexts/toast-context';
 import { useChurchActions, useSharedPlanDetail } from '@/hooks/use-churches';
+import { useReadingExit } from '@/hooks/use-task-ad';
+import { hasNewReading } from '@/lib/task-ad-policy';
 import { syncPlanGoalStatusToGrass } from '@/utils/grass-db';
 import { useI18n } from '@/utils/i18n';
 import { setPendingBibleNavigation } from '@/utils/bible-storage';
@@ -26,6 +28,7 @@ export default function ChurchPlanDetailScreen() {
   const { showToast } = useToast();
   const { sharedPlanDetail, isLoading, error } = useSharedPlanDetail(churchId, planId);
   const { deleteSharedPlan, updateSharedPlanProgress } = useChurchActions();
+  const { recorded, leave } = useReadingExit(`shared:${churchId}:${planId}:${sharedPlanDetail?.myProgress?.userId}`);
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const selectedMemberProgress = useMemo(
@@ -117,7 +120,7 @@ export default function ChurchPlanDetailScreen() {
         icon="calendar-outline"
         tone="bible"
         title={sharedPlanDetail.summary.planName || t("church.planDetailTitle")}
-        onBack={() => router.back()}
+        onBack={leave}
         right={sharedPlanDetail.canEditPlan
           ? (
             <>
@@ -369,6 +372,7 @@ export default function ChurchPlanDetailScreen() {
               previousGoalStatus,
               goalStatus,
             );
+            if (hasNewReading(previousGoalStatus, goalStatus)) recorded();
             showToast(t('toast.churchPlanProgressUpdated'));
           } catch (saveError) {
             showToast(

@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTaskAd } from '@/hooks/use-task-ad';
 import { PlanForm } from '@/components/plans/plan-form';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -15,6 +16,7 @@ import { useI18n } from '@/utils/i18n';
 export default function AddPlanScreen() {
   const db = useSQLiteContext();
   const router = useRouter();
+  const finish = useTaskAd();
   const { t } = useI18n();
   const { showToast } = useToast();
   const { currentUser, dataUserId, isConfigured, isLoadingSession, isSyncingData } = useAuth();
@@ -100,6 +102,7 @@ export default function AddPlanScreen() {
               values.endDate,
               values.selectedBookCodes,
             );
+            finish();
             showToast(t('toast.planAdded'), '📖');
             router.replace({
               pathname: '/(tabs)/mypage/plan/[id]',

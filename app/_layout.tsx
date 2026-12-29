@@ -15,6 +15,7 @@ import { AuthProvider } from '@/contexts/auth-context';
 import { ToastProvider } from '@/contexts/toast-context';
 import '@/global.css';
 import { canUseGoogleMobileAds, loadGoogleMobileAdsModule } from '@/lib/google-mobile-ads';
+import { startTaskAds } from '@/lib/task-ads';
 
 const queryClient = new QueryClient();
 
@@ -39,14 +40,21 @@ function RootLayoutContent() {
   useEffect(() => {
     if (!canUseGoogleMobileAds()) return;
 
+    let active = true;
+    let stop: (() => void) | undefined;
     loadGoogleMobileAdsModule()
-      .then((mod) => {
-        if (!mod) return;
-        mod.default().initialize();
+      .then(async (mod) => {
+        if (!mod || !active) return;
+        await mod.default().initialize();
+        if (active) stop = startTaskAds(mod);
       })
       .catch(() => {
         // Ignore initialization in environments without native module (e.g. Expo Go).
       });
+    return () => {
+      active = false;
+      stop?.();
+    };
   }, []);
 
   return (

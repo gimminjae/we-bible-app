@@ -56,7 +56,7 @@ type Props = {
   churchName: string;
   invoke: Bridge;
   pickPhoto: () => Promise<string | null>;
-  onExit: () => Promise<void>;
+  onExit: (recorded?: boolean) => Promise<void>;
   back: number;
   resume: number;
 };
@@ -78,6 +78,7 @@ export default function ReadingApp({
   const [pending, setPending] = useState<View | null>(null);
   const [cache] = useState(() => new ScreenCache());
   const lock = useRef(false);
+  const progressSaved = useRef(false);
   const draftRef = useRef<{
     owner: string;
     year: number;
@@ -185,7 +186,8 @@ export default function ReadingApp({
     guard(() => move(v), v);
   };
   function exit() {
-    guard(() => void onExit());
+    const completed = progressSaved.current && !draftRef.current && !error;
+    guard(() => void onExit(completed));
   }
   function previous() {
     if (modal) {
@@ -314,6 +316,7 @@ export default function ReadingApp({
         data,
         view,
         draftRef,
+        recordProgress: () => { progressSaved.current = true; },
         go,
         reload,
         open,

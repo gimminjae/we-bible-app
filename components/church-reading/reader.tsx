@@ -13,7 +13,7 @@ export default function Reader(props: {
   churchName: string;
   invoke: Bridge;
   pickPhoto: () => Promise<string | null>;
-  onExit: () => Promise<void>;
+  onExit: (recorded?: boolean) => Promise<void>;
   web: boolean;
   back: number;
   resume: number;

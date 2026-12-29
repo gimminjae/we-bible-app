@@ -42,7 +42,7 @@ type Drafts = Record<string, SheetDraft>;
 export const emptyBook: BookDraft = { counts: {} };
 
 export function useReadingDraft(hasText = false) {
-  const { data, view, go, notify, draftRef, save, doc, open } = useApp();
+  const { data, view, go, notify, draftRef, save, doc, open, recordProgress } = useApp();
   const { year, owner, me } = data;
   const [drafts, setDrafts] = useState<Drafts>({});
   const [review, setReview] = useState(false);
@@ -317,6 +317,7 @@ export function useReadingDraft(hasText = false) {
     setDrafts({});
     setReview(false);
     const delta = owner.id === me.id ? count - removed : 0;
+    if (delta > 0) recordProgress();
     notify(
       recoveryNotice(result.recovered) ||
         "읽기표 변경 사항을 저장했습니다." +

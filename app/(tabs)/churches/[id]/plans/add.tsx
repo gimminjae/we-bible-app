@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { useTaskAd } from '@/hooks/use-task-ad';
 import { PlanForm } from '@/components/plans/plan-form';
 import { LoadingScreen } from '@/components/ui/loading-screen';
 import { ScreenHeader } from '@/components/ui/screen-header';
@@ -19,6 +20,7 @@ export default function AddChurchPlanScreen() {
     [params.templateId],
   );
   const router = useRouter();
+  const finish = useTaskAd();
   const { t } = useI18n();
   const { showToast } = useToast();
   const { createSharedPlan } = useChurchActions();
@@ -85,6 +87,7 @@ export default function AddChurchPlanScreen() {
               endDate: values.endDate,
               selectedBookCodes: values.selectedBookCodes,
             });
+            finish();
             showToast(t('toast.churchPlanCreated'));
             router.replace(
               `/churches/${churchDetail.church.id}/plans/${planId}` as never,

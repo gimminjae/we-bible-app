@@ -12,6 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Reader from "@/components/church-reading/reader";
+import { useTaskAd } from "@/hooks/use-task-ad";
 import { useAuth } from "@/contexts/auth-context";
 import { useChurchDetail } from "@/hooks/use-churches";
 import { createSupabaseClient } from "@/lib/supabase-client";
@@ -62,10 +63,13 @@ export default function ChurchReading() {
   const [back, setBack] = useState(0),
     [resume, setResume] = useState(0);
   const router = useRouter();
-  const exit = useCallback(async () => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/churches" as never);
-  }, [router]);
+  const finish = useTaskAd();
+  const exit = useCallback(async (recorded = false) => {
+    if (router.canGoBack()) {
+      if (recorded) finish();
+      router.back();
+    } else router.replace("/churches" as never);
+  }, [finish, router]);
   const active =
     !!id &&
     !!currentUser &&
@@ -137,7 +141,7 @@ export default function ChurchReading() {
               ? "공동체를 불러오고 있어요."
               : "가입한 공동체에서 이용할 수 있습니다."}
           </Text>
-          <Pressable onPress={exit}>
+          <Pressable onPress={() => void exit()}>
             <Text>공동체로 돌아가기</Text>
           </Pressable>
         </View>
