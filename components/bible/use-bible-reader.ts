@@ -28,13 +28,18 @@ async function copyTextToClipboard(text: string): Promise<void> {
 }
 
 const BOOKS = bibleInfos.filter((b) => b.bookSeq > 0);
-const LANG_OPTIONS = versions;
+
 const FONT_STEPS = [0.8, 0.9, 1, 1.1, 1.2] as const;
 
 export function useBibleReader() {
   const db = useSQLiteContext();
   const { showToast } = useToast();
   const { t } = useI18n();
+  const languageOptions = useMemo(() => versions.map(({ val }) => ({
+    val,
+    txt: t(`common.bibleLanguage.${val}`),
+    description: t(`common.bibleEdition.${val}`),
+  })), [t]);
   const { currentUser, dataUserId, isConfigured, isLoadingSession, isSyncingData } = useAuth();
   const [bookCode, setBookCode] = useState('genesis');
   const [chapter, setChapter] = useState(1);
@@ -223,7 +228,7 @@ export function useBibleReader() {
     t,
   ]);
 
-  const error = queryError ? (queryError instanceof Error ? queryError.message : 'Failed to load') : null;
+  const error = queryError ? t('common.scriptureUnavailable') : null;
 
   const currentBook = BOOKS.find((b) => b.bookCode === bookCode);
   const bookName = getBookName(bookCode, primaryLang);
@@ -340,7 +345,7 @@ export function useBibleReader() {
     setPrimaryLang(val);
     setDualLang(false);
     if (secondaryLang === val) {
-      const fallback = (LANG_OPTIONS.find((v) => v.val !== val)?.val as BibleLang) ?? 'ko';
+      const fallback = (versions.find((v) => v.val !== val)?.val as BibleLang) ?? 'ko';
       setSecondaryLang(fallback);
     }
     setShowLangDrawer(false);
@@ -380,7 +385,7 @@ export function useBibleReader() {
     }
   }, [selectedVerseNumbers, verses, bookName, chapter, showToast, t]);
 
-  const langLabel = primaryLang === 'ko' ? '한국어' : primaryLang === 'en' ? 'English' : 'German';
+  const langLabel = t(`common.bibleLanguage.${primaryLang}`);
 
   return {
     // data
@@ -405,9 +410,9 @@ export function useBibleReader() {
     pickerStep,
     showSecondarySelector,
     BOOKS,
-    LANG_OPTIONS,
+    LANG_OPTIONS: languageOptions,
     FONT_STEPS,
-    versions,
+    versions: languageOptions,
     langLabel,
     // drawer visibility
     showBookDrawer,

@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { type ReactNode, useState } from "react";
 import {
   Alert,
@@ -58,6 +59,7 @@ export function Choice(
     disabled?: boolean;
   },
 ) {
+  const tr = useCopy();
   const [visible, setVisible] = useState(false);
   const [search, setSearch] = useState("");
   return (
@@ -90,8 +92,8 @@ export function Choice(
             }}
           >
             <TextInput
-              accessibilityLabel="목록 검색"
-              placeholder="검색"
+              accessibilityLabel={tr("목록 검색")}
+              placeholder={tr("검색")}
               value={search}
               onChangeText={setSearch}
               className="m-4 rounded-xl border border-gray-300 px-4 py-3 text-gray-900 dark:text-white"
@@ -126,14 +128,14 @@ export function Choice(
     </>
   );
 }
-export async function confirmCommunity(message: string): Promise<boolean> {
+export async function confirmCommunity(tr: ReturnType<typeof useCopy>, message: string): Promise<boolean> {
   if (Platform.OS === "web") return window.confirm(message);
   return new Promise((resolve) =>
-    Alert.alert("확인", message, [{
-      text: "취소",
+    Alert.alert(tr("확인"), message, [{
+      text: tr("취소"),
       style: "cancel",
       onPress: () => resolve(false),
-    }, { text: "확인", style: "destructive", onPress: () => resolve(true) }], {
+    }, { text: tr("확인"), style: "destructive", onPress: () => resolve(true) }], {
       cancelable: true,
       onDismiss: () => resolve(false),
     })

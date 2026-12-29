@@ -1,3 +1,5 @@
+import { auditBook } from "./localize";
+import { useCopy } from "@/utils/dom-language";
 import {
   permissions,
   isSuper,
@@ -36,45 +38,48 @@ import {
   Reflection,
 } from "./ui";
 export function Logs() {
+  const tr = useCopy();
   const { data: d, go, view } = useApp();
   const [query, set] = useState("");
   const page = view.logPage || 0;
   const labels: Record<string, string> = {
-    ...dataLabels,
-    alias: "표시 이름",
-    assigned_editor: "임원",
-    assigned_admin: "읽기 관리자",
-    enabled: "참여",
-    manual_department: "부서 별도 설정",
-    year: "연도",
-    sheet: "읽기표",
-    book: "성경",
-    chapters: "장",
-    times: "차감 횟수",
-    reads: "읽은 횟수",
-    chapter: "장",
-    date: "날짜",
-    before: "변경 전",
-    after: "변경 후",
-    name: "이름",
-    archived: "보관",
-    closed: "마감",
-    active: "활성",
-    admin: "관리자",
-    editor: "임원",
-    revokedItems: "회수한 아이템",
-    randomCost: "랜덤 사용 포인트",
-    restoredPoints: "복원 포인트",
-    balance: "잔액",
-    deletedDates: "삭제한 날짜",
-    department: "부서",
-    group_id: "집계 부서",
-    department_id: "소속",
-    ranking_department_id: "집계 부서",
-    included: "집계 포함",
-    color: "색상",
-    login_name: "로그인 이름",
-    login: "로그인 이름",
+    ...Object.fromEntries(
+      Object.entries(dataLabels).map(([key, label]) => [key, tr(label)]),
+    ),
+    alias: tr("표시 이름"),
+    assigned_editor: tr("임원"),
+    assigned_admin: tr("읽기 관리자"),
+    enabled: tr("참여"),
+    manual_department: tr("부서 별도 설정"),
+    year: tr("연도"),
+    sheet: tr("읽기표"),
+    book: tr("성경"),
+    chapters: tr("장"),
+    times: tr("차감 횟수"),
+    reads: tr("읽은 횟수"),
+    chapter: tr("장"),
+    date: tr("날짜"),
+    before: tr("변경 전"),
+    after: tr("변경 후"),
+    name: tr("이름"),
+    archived: tr("보관"),
+    closed: tr("마감"),
+    active: tr("활성"),
+    admin: tr("관리자"),
+    editor: tr("임원"),
+    revokedItems: tr("회수한 아이템"),
+    randomCost: tr("랜덤 사용 포인트"),
+    restoredPoints: tr("복원 포인트"),
+    balance: tr("잔액"),
+    deletedDates: tr("삭제한 날짜"),
+    department: tr("부서"),
+    group_id: tr("집계 부서"),
+    department_id: tr("소속"),
+    ranking_department_id: tr("집계 부서"),
+    included: tr("집계 포함"),
+    color: tr("색상"),
+    login_name: tr("로그인 이름"),
+    login: tr("로그인 이름"),
   };
   function describe(row: Audit["detail"]): string {
     return Object.entries(row)
@@ -82,11 +87,11 @@ export function Logs() {
       .map(([k, v]) => {
         const desc =
           Object.hasOwn(dataLabels, k) && typeof v === "string"
-            ? scopeLabels[v as keyof typeof scopeLabels]
+            ? tr(scopeLabels[v as keyof typeof scopeLabels] ?? "없음")
             : typeof v === "boolean"
               ? v
-                ? "예"
-                : "아니요"
+                ? tr("예")
+                : tr("아니요")
               : Array.isArray(v)
                 ? k === "chapters" && v.every(Number.isInteger)
                   ? chapterRuns(v)
@@ -97,8 +102,14 @@ export function Logs() {
                   ? describe(v as Audit["detail"])
                   : (d.departments.find((t) => t.id === v)?.name ??
                     v ??
-                    "없음");
-        return labels[k] + " " + desc;
+                    tr("없음"));
+        const value =
+          k === "book" && typeof desc === "string"
+            ? auditBook(tr, desc)
+            : k === "revokedItems" && Array.isArray(v)
+              ? v.map((name) => tr.item(String(name))).join(", ")
+              : desc;
+        return labels[k] + " " + value;
       })
       .join(" · ");
   }
@@ -106,17 +117,17 @@ export function Logs() {
     <section className="card pad mt-5">
       <h2>
         <History size={19} />
-        변경 이력
+        {tr("변경 이력")}
       </h2>
       <label className="search my-4">
         <Search size={18} />
         <input
           type="search"
-          aria-label="변경 이력 검색"
+          aria-label={tr("변경 이력 검색")}
           placeholder={
             view.path === "/me"
-              ? "이 페이지에서 날짜, 작업, 묵상 검색"
-              : "이 페이지에서 이름, 날짜, 작업 검색"
+              ? tr("이 페이지에서 날짜, 작업, 묵상 검색")
+              : tr("이 페이지에서 이름, 날짜, 작업 검색")
           }
           value={query}
           onChange={(e) => set(e.target.value)}
@@ -124,25 +135,40 @@ export function Logs() {
       </label>
       {d.logs
         .filter((l) =>
-          [l.actor, l.target, l.action, l.time, l.reason, l.reflection]
+          [
+            l.actor,
+            l.target,
+            tr.system(l.action),
+            l.time,
+            l.reason,
+            l.reflection,
+          ]
             .join(" ")
             .includes(query),
         )
         .map((l) => (
           <div key={l.id} className="log">
             <div className="flex items-center gap-2.5">
-              <Avatar who={{ name: l.actor, avatar: l.avatar }} size={36} />
+              <Avatar
+                who={{
+                  name: l.actor === "탈퇴한 회원" ? tr("탈퇴한 회원") : l.actor,
+                  avatar: l.avatar,
+                }}
+                size={36}
+              />
               <div className="min-w-0">
                 <b>
-                  {l.action} · {l.target}
+                  {tr.system(l.action)} ·{" "}
+                  {l.target === "공동체" ? tr("공동체") : l.target}
                 </b>
                 <small>
-                  {l.time} · {l.actor}
+                  {l.time} ·{" "}
+                  {l.actor === "탈퇴한 회원" ? tr("탈퇴한 회원") : l.actor}
                 </small>
               </div>
             </div>
             <p>{describe(l.detail)}</p>
-            {l.reason && <p>사유　{l.reason}</p>}
+            {l.reason && <p>{tr("사유　{0}", l.reason)}</p>}
             {l.reflection && (
               <div className="mt-3">
                 <Reflection text={l.reflection} />
@@ -150,7 +176,7 @@ export function Logs() {
             )}
           </div>
         ))}
-      {!d.logs.length && <Empty>변경 이력이 없습니다.</Empty>}
+      {!d.logs.length && <Empty>{tr("변경 이력이 없습니다.")}</Empty>}
       {(page > 0 || d.logs.length === 100) && (
         <div className="between">
           <button
@@ -158,7 +184,7 @@ export function Logs() {
             disabled={!page}
             onClick={() => go(view.path, { ...view, logPage: page - 1 })}
           >
-            이전
+            {tr("이전")}
           </button>
           {page + 1}
           <button
@@ -166,7 +192,7 @@ export function Logs() {
             disabled={d.logs.length < 100}
             onClick={() => go(view.path, { ...view, logPage: page + 1 })}
           >
-            다음
+            {tr("다음")}
           </button>
         </div>
       )}
@@ -174,17 +200,18 @@ export function Logs() {
   );
 }
 export function Profile() {
+  const tr = useCopy();
   const { data: d, exit, go, openSection } = useApp();
   const me = d.me;
   return (
     <>
-      <Title title="내 정보" />
+      <Title title={tr("내 정보")} />
       <div className="card pad profileCard">
         <div className="profileIdentity">
           <button
             type="button"
             className="profilePortrait"
-            aria-label="내 아바타 편집"
+            aria-label={tr("내 아바타 편집")}
             onClick={() => go("/avatar")}
           >
             <Avatar who={me} size={112} />
@@ -196,26 +223,26 @@ export function Profile() {
             <h2>{me.name}</h2>
             <p className="muted mt-1">
               {d.departments.find((t) => t.id === me.department_id)?.name ||
-                "미배정"}{" "}
+                tr("미배정")}{" "}
               ·{" "}
               {me.super_admin
-                ? "슈퍼 관리자"
+                ? tr("슈퍼 관리자")
                 : me.admin
-                  ? "관리자"
+                  ? tr("관리자")
                   : me.editor
-                    ? "임원"
-                    : "회원"}
+                    ? tr("임원")
+                    : tr("일반 회원")}
             </p>
-            <small>위바이블　{me.login_name}</small>
+            <small>{tr("위바이블　{0}", me.login_name)}</small>
           </div>
         </div>
         <button
           className="listrow profileWardrobe"
-          aria-label="아바타 꾸미기"
+          aria-label={tr("아바타 꾸미기")}
           onClick={() => go("/avatar")}
         >
           <Sparkles size={18} />
-          <b className="grow">아바타 꾸미기</b>
+          <b className="grow">{tr("아바타 꾸미기")}</b>
           {d.wallet && <Credit n={balance(d.wallet)} />}
           <ChevronRight />
         </button>
@@ -223,18 +250,18 @@ export function Profile() {
         {me.admin && (
           <button className="listrow" onClick={() => go("/admin")}>
             <Users size={18} />
-            <b className="grow">성경읽기 관리</b>
+            <b className="grow">{tr("성경읽기 관리")}</b>
             <ChevronRight />
           </button>
         )}
         <button className="listrow" onClick={() => openSection("members")}>
           <Users size={18} />
-          <b className="grow">공동체 정보 · 회원</b>
+          <b className="grow">{tr("공동체 정보 · 회원")}</b>
           <ChevronRight />
         </button>
         <button className="listrow" onClick={exit}>
           <LogOut size={18} />
-          공동체 목록으로
+          {tr("공동체 목록으로")}
         </button>
       </div>
       <Logs />
@@ -249,10 +276,11 @@ function DepartmentSelect({
   selected?: string | null;
   all?: boolean;
 }) {
+  const tr = useCopy();
   const { data: d } = useApp();
   return (
     <Select name="department" defaultValue={selected || ""}>
-      <option value="">미배정</option>
+      <option value="">{tr("미배정")}</option>
       {d.departments
         .filter((t) => all || t.active || t.id === selected)
         .map((t) => (
@@ -264,17 +292,18 @@ function DepartmentSelect({
   );
 }
 export function Admin() {
+  const tr = useCopy();
   const { data: d, save, open, go, view, openSection } = useApp();
   const [search, set] = useState("");
   const tab = view.all || "members";
   function member(m: Managed) {
     open({
-      title: "성경읽기 회원 설정",
+      title: tr("성경읽기 회원 설정"),
       content: (
         <>
-          <p>{m.login_name} · 위바이블 공동체 계정</p>
+          <p>{tr("{0} · 위바이블 공동체 계정", m.login_name)}</p>
           <label>
-            읽기표 표시 이름
+            {tr("읽기표 표시 이름")}
             <input
               name="alias"
               placeholder={m.login_name}
@@ -283,15 +312,15 @@ export function Admin() {
             />
           </label>
           <label>
-            성경읽기 부서
+            {tr("성경읽기 부서")}
             <Select
               name="department"
               defaultValue={
                 m.manual_department ? (m.department_id ?? "") : "team"
               }
             >
-              <option value="team">공동체 팀 자동 연동</option>
-              <option value="">미배정</option>
+              <option value="team">{tr("공동체 팀 자동 연동")}</option>
+              <option value="">{tr("미배정")}</option>
               {d.departments
                 .filter((t) => t.active)
                 .map((t) => (
@@ -303,24 +332,24 @@ export function Admin() {
           </label>
           {!m.super_admin && (
             <Toggle name="active" checked={m.active}>
-              성경읽기 참여
+              {tr("성경읽기 참여")}
             </Toggle>
           )}
           <Toggle name="editor" checked={m.assigned_editor}>
-            부서 임원 추가 지정
+            {tr("부서 임원 추가 지정")}
           </Toggle>
           {m.team_leader && (
-            <small>연동된 팀의 팀장에게 임원 권한이 있습니다.</small>
+            <small>{tr("연동된 팀의 팀장에게 임원 권한이 있습니다.")}</small>
           )}
           {d.me.super_admin && m.church_role === "member" && (
             <Toggle name="admin" checked={m.assigned_admin}>
-              성경읽기 관리자
+              {tr("성경읽기 관리자")}
             </Toggle>
           )}
           <small>
-            가입 승인과 대표·부관리자 지정은 공동체 회원 화면에서 할 수
-            있습니다. 부서 변경 시 추가 임원 지정이 해제되고 다음 달부터 새
-            부서에 합산됩니다.
+            {tr(
+              "가입 승인과 대표·부관리자 지정은 공동체 회원 화면에서 할 수 있습니다. 부서 변경 시 추가 임원 지정이 해제되고 다음 달부터 새 부서에 합산됩니다.",
+            )}
           </small>
         </>
       ),
@@ -339,16 +368,16 @@ export function Admin() {
   }
   function participation(m: Managed) {
     open({
-      title: d.year + "년 집계 · " + m.name,
+      title: d.year + tr("년 집계 · ") + m.name,
       reason: true,
       content: (
         <>
           <label>
-            다음 달부터 적용할 집계 부서
+            {tr("다음 달부터 적용할 집계 부서")}
             <DepartmentSelect all selected={m.group_id} />
           </label>
           <Toggle name="included" checked={!!m.included}>
-            올해의 부서별 월간 합계에 포함
+            {tr("올해의 부서별 월간 합계에 포함")}
           </Toggle>
         </>
       ),
@@ -367,18 +396,18 @@ export function Admin() {
   }
   return (
     <>
-      <Title title="관리">
+      <Title title={tr("관리")}>
         {d.me.church_role !== "member" && (
           <button className="chip" onClick={() => openSection("members")}>
-            <Users size={16} /> 가입 관리 <ChevronRight size={15} />
+            <Users size={16} /> {tr("가입 관리")} <ChevronRight size={15} />
           </button>
         )}
       </Title>
       <div className="tabs">
         {[
-          ["members", "회원"],
-          ["years", "연도"],
-          ["1", "변경 이력"],
+          ["members", tr("회원")],
+          ["years", tr("연도")],
+          ["1", tr("변경 이력")],
         ].map(([key, label]) => (
           <button
             key={key}
@@ -401,17 +430,17 @@ export function Admin() {
           <div className="between">
             <h2>
               <CalendarDays />
-              연도 관리
+              {tr("연도 관리")}
             </h2>
             <button
               className="soft"
               onClick={() =>
                 open({
-                  title: "연도 개설",
+                  title: tr("연도 개설"),
                   content: (
                     <>
                       <label>
-                        연도
+                        {tr("연도")}
                         <input
                           type="number"
                           required
@@ -425,7 +454,7 @@ export function Admin() {
                         />
                       </label>
                       <p className="muted">
-                        활동 회원마다 기본 읽기표가 만들어집니다.
+                        {tr("활동 회원마다 기본 읽기표가 만들어집니다.")}
                       </p>
                     </>
                   ),
@@ -436,25 +465,30 @@ export function Admin() {
                 })
               }
             >
-              연도 개설
+              {tr("연도 개설")}
             </button>
           </div>
           {d.years.map((y) => (
             <div className="listrow" key={y.year}>
               <b className="grow">
-                {y.year}년 · {y.closed ? "마감" : "진행 중"}
+                {tr("{0}년 ·", y.year)} {y.closed ? tr("마감") : tr("진행 중")}
               </b>
               <button
                 className="soft"
                 onClick={() =>
                   open({
-                    title: y.closed ? "연도 다시 열기" : "연도 마감",
+                    title: y.closed ? tr("연도 다시 열기") : tr("연도 마감"),
                     content: (
                       <p>
-                        {y.year}년 기록을{" "}
                         {y.closed
-                          ? "다시 수정할 수 있도록 허용합니다."
-                          : "마감하면 전체 관리자만 정정할 수 있습니다."}
+                          ? tr(
+                              "{0}년 기록을 다시 수정할 수 있도록 허용합니다.",
+                              y.year,
+                            )
+                          : tr(
+                              "{0}년 기록을 마감하면 전체 관리자만 정정할 수 있습니다.",
+                              y.year,
+                            )}
                       </p>
                     ),
                     reason: true,
@@ -466,7 +500,7 @@ export function Admin() {
                   })
                 }
               >
-                {y.closed ? "다시 열기" : "마감"}
+                {y.closed ? tr("다시 열기") : tr("마감")}
               </button>
             </div>
           ))}
@@ -476,14 +510,14 @@ export function Admin() {
           <div className="between flex-wrap gap-3">
             <h2>
               <Users size={19} />
-              회원 {d.members.length}명
+              {tr("회원 {0}명", d.members.length)}
             </h2>
             <label className="search">
               <Search size={18} />
               <input
                 type="search"
-                aria-label="회원 검색"
-                placeholder="회원 이름 검색"
+                aria-label={tr("회원 검색")}
+                placeholder={tr("회원 이름 검색")}
                 value={search}
                 onChange={(e) => set(e.target.value)}
               />
@@ -501,14 +535,14 @@ export function Admin() {
                   <small>
                     {m.login_name !== m.name ? m.login_name + " · " : ""}
                     {d.departments.find((t) => t.id === m.department_id)
-                      ?.name || "미배정"}
+                      ?.name || tr("미배정")}
                     {m.super_admin
-                      ? " · 슈퍼 관리자"
+                      ? tr(" · 슈퍼 관리자")
                       : m.admin
-                        ? " · 관리자"
+                        ? tr(" · 관리자")
                         : ""}
-                    {m.editor ? " · 임원" : ""}
-                    {m.active ? "" : " · 비활성"}
+                    {m.editor ? tr(" · 임원") : ""}
+                    {m.active ? "" : tr(" · 비활성")}
                   </small>
                 </div>
                 <div className="flex gap-2 flex-wrap">
@@ -520,11 +554,11 @@ export function Admin() {
                           onClick={() => go("/reading", { member: m.id })}
                         >
                           <BookOpen />
-                          읽기표
+                          {tr("읽기표")}
                         </button>
                       )}
                       <button className="soft" onClick={() => participation(m)}>
-                        연간 집계
+                        {tr("연간 집계")}
                       </button>
                     </>
                   )}
@@ -532,7 +566,7 @@ export function Admin() {
                   {(d.me.super_admin || !m.admin) && (
                     <button className="soft" onClick={() => member(m)}>
                       <PenLine />
-                      수정
+                      {tr("수정")}
                     </button>
                   )}
                 </div>

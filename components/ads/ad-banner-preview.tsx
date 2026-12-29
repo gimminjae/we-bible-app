@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { useResponsive } from "@/hooks/use-responsive";
 import { Text, View } from "react-native";
 
@@ -10,10 +11,11 @@ type AdBannerPreviewProps = {
 
 export function AdBannerPreview({
   className,
-  label = "\uBC30\uB108 \uAD11\uACE0 \uBBF8\uB9AC\uBCF4\uAE30 (\uAC1C\uBC1C\uD658\uACBD)",
+  label,
   slotText = "AdMob Banner",
   slotMinHeight,
 }: AdBannerPreviewProps) {
+  const tr = useCopy();
   const { scale } = useResponsive();
   const containerClassName = [className, "items-center"].filter(Boolean).join(" ");
   const minHeight = slotMinHeight ?? Math.max(scale(56), 56);
@@ -25,7 +27,7 @@ export function AdBannerPreview({
         style={{ gap: scale(8), maxWidth: scale(360) }}
       >
         <Text className="text-[11px] font-semibold text-gray-500 dark:text-gray-400">
-          {label}
+          {label ?? tr("배너 광고 미리보기 (개발환경)")}
         </Text>
 
         <View

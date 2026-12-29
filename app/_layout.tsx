@@ -38,6 +38,7 @@ function NavigationAdHost() {
 }
 
 function RootLayoutContent() {
+  const { t } = useI18n();
   const { theme } = useAppSettings();
   const navigationTheme = {
     ...(theme === 'dark' ? DarkTheme : DefaultTheme),
@@ -59,8 +60,8 @@ function RootLayoutContent() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
             <Stack.Screen name="church-reading" options={{ headerShown: false, gestureEnabled: false }} />
-            <Stack.Screen name="native-reader" options={{ headerShown: false, title: 'Bible Reader' }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal', title: 'Modal' }} />
+            <Stack.Screen name="native-reader" options={{ headerShown: false, title: t('common.readerTitle') }} />
+            <Stack.Screen name="modal" options={{ presentation: 'modal', title: t('common.modalTitle') }} />
           </Stack>
           <NavigationAdHost />
         </ToastProvider>

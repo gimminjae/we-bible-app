@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { useState } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -12,13 +13,14 @@ import {
 } from "@/components/community/ui";
 
 export default function CommunityScreen() {
+  const tr = useCopy();
   const { id, tag = "" } = useLocalSearchParams<{ id: string; tag?: string }>();
   const router = useRouter();
   const [filter, setFilter] = useState(tag);
   const query = useCommunityPosts(id, tag);
   return (
     <CommunityShell
-      title="공동체 이야기"
+      title={tr("공동체 이야기")}
       onBack={() => router.back()}
       right={
         <CommunityButton
@@ -26,14 +28,14 @@ export default function CommunityScreen() {
           disabled={query.unavailable || query.isError}
           onPress={() => router.push(`/churches/${id}/community/add` as never)}
         >
-          글 쓰기
+          {tr("글 쓰기")}
         </CommunityButton>
       }
     >
       <View className="gap-2 px-4 pb-3">
         <View className="flex-row gap-2">
           <TextInput
-            accessibilityLabel="태그로 글 찾기"
+            accessibilityLabel={tr("태그로 글 찾기")}
             value={filter}
             onChangeText={setFilter}
             onSubmitEditing={() =>
@@ -41,7 +43,7 @@ export default function CommunityScreen() {
                 tag: filter.normalize("NFKC").trim().replace(/^#+/, "")
                   .toLowerCase(),
               })}
-            placeholder="태그로 찾기"
+            placeholder={tr("태그로 찾기")}
             className={`${inputClass} min-w-0 flex-1`}
           />
           <CommunityButton
@@ -53,7 +55,7 @@ export default function CommunityScreen() {
                   .toLowerCase(),
               })}
           >
-            찾기
+            {tr("찾기")}
           </CommunityButton>
         </View>
         {tag
@@ -65,7 +67,7 @@ export default function CommunityScreen() {
                 router.setParams({ tag: "" });
               }}
             >
-              #{tag} · 필터 해제
+              {tr("#{0} · 필터 해제", tag)}
             </CommunityButton>
           )
           : null}
@@ -74,8 +76,8 @@ export default function CommunityScreen() {
         ? (
           <CommunityNotice
             message={query.unavailable
-              ? "로그인 후 공동체 게시판을 이용해 주세요."
-              : communityError(query.error)}
+              ? tr("로그인 후 공동체 게시판을 이용해 주세요.")
+              : tr.system(communityError(query.error))}
             onRetry={() => void query.refetch()}
           />
         )
@@ -97,16 +99,16 @@ export default function CommunityScreen() {
               <CommunityNotice
                 loading={query.isPending}
                 message={query.isPending
-                  ? "글을 불러오는 중입니다."
+                  ? tr("글을 불러오는 중입니다.")
                   : tag
-                  ? "이 태그의 글이 없습니다."
-                  : "공동체의 첫 이야기를 나눠 주세요."}
+                  ? tr("이 태그의 글이 없습니다.")
+                  : tr("공동체의 첫 이야기를 나눠 주세요.")}
               />
             }
             ListFooterComponent={query.isFetchingNextPage
               ? (
                 <Text className="p-4 text-center text-gray-500">
-                  불러오는 중…
+                  {tr("불러오는 중…")}
                 </Text>
               )
               : null}
@@ -121,14 +123,14 @@ export default function CommunityScreen() {
                   <FeatureIcon name={item.post_type === "bible_reading" ? "book-outline" : "chatbubble-ellipses-outline"} tone={item.post_type === "bible_reading" ? "bible" : "community"} size={38} />
                   <View className="flex-1">
                     <Text className="text-sm font-semibold text-gray-700 dark:text-gray-200">{item.author_name}</Text>
-                    <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">{new Date(item.created_at).toLocaleDateString("ko-KR")}</Text>
+                    <Text className="mt-1 text-xs text-gray-500 dark:text-gray-400">{new Date(item.created_at).toLocaleDateString(tr.locale)}</Text>
                   </View>
                   <AppIcon name="chevron-forward" tone="community" size={16} />
                 </View>
                 {item.post_type === "bible_reading"
                   ? (
                     <Text className="text-sm font-semibold text-green-700 dark:text-green-300">
-                      함께 성경읽기 · {item.ranges.map(rangeLabel).join(", ")}
+                      {tr("함께 성경읽기 · {0}", item.ranges.map(range => rangeLabel(range, tr.language)).join(", "))}
                     </Text>
                   )
                   : null}
@@ -165,11 +167,11 @@ export default function CommunityScreen() {
                 <View className="flex-row flex-wrap items-center gap-4 border-t border-gray-100 pt-3 dark:border-gray-800">
                   <View className="flex-row items-center gap-1.5">
                     <AppIcon name={item.liked ? "heart" : "heart-outline"} tone="favorite" size={17} />
-                    <Text className="text-sm text-gray-500 dark:text-gray-400">좋아요 {item.like_count}</Text>
+                    <Text className="text-sm text-gray-500 dark:text-gray-400">{tr("좋아요 {0}", item.like_count)}</Text>
                   </View>
                   <View className="flex-row items-center gap-1.5">
                     <AppIcon name="chatbubble-outline" tone="community" size={16} />
-                    <Text className="text-sm text-gray-500 dark:text-gray-400">댓글 {item.comment_count}</Text>
+                    <Text className="text-sm text-gray-500 dark:text-gray-400">{tr("댓글 {0}", item.comment_count)}</Text>
                   </View>
                   {item.attachments.length ? <View className="flex-row items-center gap-1.5"><AppIcon name="attach-outline" tone="memo" size={18} /><Text className="text-sm text-gray-500 dark:text-gray-400">{item.attachments.length}</Text></View> : null}
                 </View>

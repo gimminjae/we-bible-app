@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/dom-language";
 import type {
   Look,
   RecoveredItem,
@@ -102,8 +103,10 @@ export async function request<T>(
   if (res.status !== 200) throw new Problem(res.status, res.error);
   return res.data as T;
 }
-export const message = (e: unknown) =>
-  e instanceof Problem ? e.message : "연결에 실패했습니다. 다시 시도해 주세요.";
+export const message = (e: unknown, tr: ReturnType<typeof useCopy>) =>
+  e instanceof Problem
+    ? tr.system(e.message)
+    : tr("연결에 실패했습니다. 다시 시도해 주세요.");
 export function Select({
   children,
   ...props
@@ -116,17 +119,19 @@ export function Select({
   );
 }
 export function Reflection({ text }: { text: string | null }) {
+  const tr = useCopy();
   return text ? (
     <div className="reflection">
       <b>
         <PenLine size={15} />
-        비공개 묵상
+        {tr("비공개 묵상")}
       </b>
       <span>{text}</span>
     </div>
   ) : null;
 }
 export function Dialog({ config }: { config: ModalData }) {
+  const tr = useCopy();
   const { open, busy } = useApp();
   const ref = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState(""),
@@ -162,7 +167,7 @@ export function Dialog({ config }: { config: ModalData }) {
             await config.onSubmit?.(fields);
             open(null);
           } catch (err) {
-            setError(message(err));
+            setError(message(err, tr));
           } finally {
             setSending(false);
           }
@@ -174,7 +179,7 @@ export function Dialog({ config }: { config: ModalData }) {
             className="icon"
             type="button"
             disabled={busy || sending}
-            aria-label="닫기"
+            aria-label={tr("닫기")}
             onClick={() => open(null)}
           >
             <X />
@@ -183,12 +188,12 @@ export function Dialog({ config }: { config: ModalData }) {
         {config.content}
         {config.reason && (
           <label>
-            수정 사유
+            {tr("수정 사유")}
             <input
               name="reason"
               required
               maxLength={300}
-              placeholder="변경하는 이유를 남겨 주세요"
+              placeholder={tr("변경하는 이유를 남겨 주세요")}
             />
           </label>
         )}
@@ -204,7 +209,7 @@ export function Dialog({ config }: { config: ModalData }) {
           {sending ? (
             <LoaderCircle className="animate-spin" />
           ) : (
-            config.label || "저장"
+            config.label || tr("저장")
           )}
         </button>
       </form>
@@ -263,12 +268,13 @@ export function Photo({
   };
   dept?: string | null;
 }) {
+  const tr = useCopy();
   const { save, run, busy, notify, pickPhoto } = useApp();
   return (
     <button
       type="button"
       disabled={busy}
-      aria-label="사진 변경"
+      aria-label={tr("사진 변경")}
       onClick={() =>
         void run(async () => {
           let photo;
@@ -277,12 +283,14 @@ export function Photo({
           } catch {
             throw new Problem(
               400,
-              "사진을 불러올 수 없습니다. 사진 접근 권한과 파일을 확인해 주세요.",
+              tr(
+                "사진을 불러올 수 없습니다. 사진 접근 권한과 파일을 확인해 주세요.",
+              ),
             );
           }
           if (!photo) return;
           await save({ type: "photo", department: dept, photo });
-          notify("사진이 변경되었습니다.");
+          notify(tr("사진이 변경되었습니다."));
         })
       }
       className={dept ? "photo" : "photo listrow profileUpload"}
@@ -298,10 +306,12 @@ export function Photo({
         <>
           <Camera size={18} />
           <span className="grow">
-            <b>프로필 사진 {who.photo ? "변경" : "등록"}</b>
+            <b>{who.photo ? tr("프로필 사진 변경") : tr("프로필 사진 등록")}</b>
             {who.photo && !who.preferPhoto && who.avatar && (
               <small>
-                사진을 표시하려면 아바타 꾸미기에서 ‘프로필에 사용’을 꺼 주세요.
+                {tr(
+                  "사진을 표시하려면 아바타 꾸미기에서 ‘프로필에 사용’을 꺼 주세요.",
+                )}
               </small>
             )}
           </span>
@@ -315,11 +325,12 @@ export function Photo({
   );
 }
 export function Bar({ value, color }: { value: number; color?: string }) {
+  const tr = useCopy();
   return (
     <div
       className="bar"
       role="progressbar"
-      aria-label="진행률"
+      aria-label={tr("진행률")}
       aria-valuenow={value}
       aria-valuemin={0}
       aria-valuemax={100}

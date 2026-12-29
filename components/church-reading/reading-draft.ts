@@ -1,6 +1,7 @@
+import { useCopy } from "@/utils/dom-language";
 import { useApp } from "./ui";
 import { newRequestId } from "./request-id";
-import { recoveryNotice } from "@/supabase/functions/_shared/reading/avatar";
+import { recoveryMessage } from "./localize";
 import { useEffect, useRef, useState } from "react";
 import { today, type Sheet } from "@/supabase/functions/_shared/reading/common";
 type ReadingBatch = {
@@ -42,6 +43,7 @@ type Drafts = Record<string, SheetDraft>;
 export const emptyBook: BookDraft = { counts: {} };
 
 export function useReadingDraft(hasText = false) {
+  const tr = useCopy();
   const { data, view, go, notify, draftRef, save, doc, open } = useApp();
   const { year, owner, me } = data;
   const [drafts, setDrafts] = useState<Drafts>({});
@@ -106,7 +108,9 @@ export function useReadingDraft(hasText = false) {
     const move = !planDate && occupied(active.books);
     if (move && occupied(active.byDate[date])) {
       notify(
-        "이미 선택한 장이 있는 날짜입니다. 변경 목록에서 해당 날짜를 열어 주세요.",
+        tr(
+          "이미 선택한 장이 있는 날짜입니다. 변경 목록에서 해당 날짜를 열어 주세요.",
+        ),
       );
       return;
     }
@@ -286,10 +290,10 @@ export function useReadingDraft(hasText = false) {
   function discard() {
     if (other || removed)
       return open({
-        title: "변경 사항 초기화",
-        label: "초기화",
+        title: tr("변경 사항 초기화"),
+        label: tr("초기화"),
         danger: true,
-        content: "저장하지 않은 읽기표 변경 사항을 지울까요?",
+        content: tr("저장하지 않은 읽기표 변경 사항을 지울까요?"),
         onSubmit: async () => clearDrafts(),
       });
     clearDrafts();
@@ -318,8 +322,8 @@ export function useReadingDraft(hasText = false) {
     setReview(false);
     const delta = owner.id === me.id ? count - removed : 0;
     notify(
-      recoveryNotice(result.recovered) ||
-        "읽기표 변경 사항을 저장했습니다." +
+      recoveryMessage(tr, result.recovered) ||
+        tr("읽기표 변경 사항을 저장했습니다.") +
           (delta ? ` ${delta > 0 ? "+" : ""}${delta}P` : ""),
     );
   }

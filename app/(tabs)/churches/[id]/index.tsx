@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import * as ImagePicker from "expo-image-picker";
 import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
 import { useCallback, useRef, useState } from "react";
@@ -58,6 +59,7 @@ async function pickPhoto(): Promise<string | null> {
   }
 }
 export default function ChurchHome() {
+  const tr = useCopy();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dataUserId, currentUser } = useAuth();
   // The list already contains this membership. Do not fetch every prayer,
@@ -104,9 +106,9 @@ export default function ChurchHome() {
       const client = createSupabaseClient();
       const session = (await client.auth.getSession()).data.session;
       if (!active || !session || session.user.id !== dataUserId)
-        return JSON.stringify({ status: 401, error: "로그인이 필요합니다." });
+        return JSON.stringify({ status: 401, error: tr("로그인이 필요합니다.") });
       const result = await client.functions.invoke("church-reading", {
-        headers: { Authorization: "Bearer " + session.access_token },
+        headers: { "Accept-Language": tr.language, Authorization: "Bearer " + session.access_token },
         body: {
           church: id,
           endpoint,
@@ -119,13 +121,13 @@ export default function ChurchHome() {
         return JSON.stringify({
           status: response?.status ?? 503,
           error:
-            detail?.error ??
-            "공동체 성경읽기에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            (typeof detail?.error === "string" ? tr.system(detail.error) : null) ??
+            tr("공동체 성경읽기에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."),
         });
       }
       return JSON.stringify({ status: 200, data: result.data });
     },
-    [id, dataUserId, active],
+    [id, dataUserId, active, tr],
   );
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#f6f9f7" }}>
@@ -134,6 +136,7 @@ export default function ChurchHome() {
           <Reader
             key={id + ":" + dataUserId}
             churchName={church.name}
+            language={tr.language}
             onSection={openSection}
             invoke={invoke}
             onExit={exit}
@@ -149,21 +152,21 @@ export default function ChurchHome() {
         <View className="flex-1 items-center justify-center gap-5 px-6">
           <Text style={{ color: "#124e46" }}>
             {isFetching
-              ? "공동체를 불러오고 있어요."
+              ? tr("공동체를 불러오고 있어요.")
               : error
-                ? "공동체를 불러오지 못했습니다."
-                : "가입한 공동체에서 이용할 수 있습니다."}
+                ? tr("공동체를 불러오지 못했습니다.")
+                : tr("가입한 공동체에서 이용할 수 있습니다.")}
           </Text>
           {error && (
             <Pressable
               onPress={() => void refetch()}
               accessibilityRole="button"
             >
-              <Text style={{ color: "#0e756a" }}>다시 시도</Text>
+              <Text style={{ color: "#0e756a" }}>{tr("다시 시도")}</Text>
             </Pressable>
           )}
           <Pressable onPress={exit} accessibilityRole="button">
-            <Text style={{ color: "#0e756a" }}>공동체 목록으로</Text>
+            <Text style={{ color: "#0e756a" }}>{tr("공동체 목록으로")}</Text>
           </Pressable>
         </View>
       )}

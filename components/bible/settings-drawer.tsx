@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { useResponsive } from '@/hooks/use-responsive';
 import { useCallback } from 'react';
@@ -37,6 +38,7 @@ export function SettingsDrawer({
   onFontScaleChange,
   fontSteps,
 }: SettingsDrawerProps) {
+  const tr = useCopy();
   const { scale, moderateScale } = useResponsive();
   const handleDualLangValueChange = useCallback(
     (val: boolean) => {
@@ -115,7 +117,7 @@ export function SettingsDrawer({
             className="font-medium text-gray-900 dark:text-white"
             style={{ fontSize: moderateScale(16) }}
           >
-            이중언어모드
+            {tr("이중언어모드")}
           </Text>
           <Switch
             value={dualLang}
@@ -129,7 +131,7 @@ export function SettingsDrawer({
               className="font-medium text-gray-500 dark:text-gray-400"
               style={{ fontSize: moderateScale(12), marginBottom: scale(8) }}
             >
-              보조 언어
+              {tr("보조 언어")}
             </Text>
             <Pressable
               onPress={onToggleSecondarySelector}
@@ -140,7 +142,7 @@ export function SettingsDrawer({
                 className="text-gray-900 dark:text-white"
                 style={{ fontSize: moderateScale(16) }}
               >
-                {versions.find((v) => v.val === secondaryLang)?.txt ?? 'English'}
+                {versions.find((v) => v.val === secondaryLang)?.txt ?? versions.find((v) => v.val === 'en')?.txt}
               </Text>
               <Text className="text-gray-500 dark:text-gray-400">▾</Text>
             </Pressable>
@@ -181,7 +183,7 @@ export function SettingsDrawer({
               className="font-medium text-gray-900 dark:text-white"
               style={{ fontSize: moderateScale(16) }}
             >
-              글자 크기
+              {tr("글자 크기")}
             </Text>
             <Text
               className="font-semibold text-primary-600 dark:text-primary-400"

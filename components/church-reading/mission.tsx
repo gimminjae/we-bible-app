@@ -1,10 +1,15 @@
+import {
+  recoveryMessage,
+  passageLabel,
+  storedPassage,
+  planTitle,
+  sheetName,
+  warning,
+} from "./localize";
+import { useCopy } from "@/utils/dom-language";
 import { newRequestId } from "./request-id";
 import { permissions } from "@/supabase/functions/_shared/reading/access";
-import {
-  balance,
-  recoveryNotice,
-  deductionWarning,
-} from "@/supabase/functions/_shared/reading/avatar";
+import { balance } from "@/supabase/functions/_shared/reading/avatar";
 import { useRef, useState } from "react";
 import { useMissionDay } from "./use-mission-day";
 import {
@@ -20,7 +25,6 @@ import {
   Users,
 } from "lucide-react";
 import {
-  books,
   COMMENT_PAGE_SIZE,
   REFLECTION_LIMIT,
   today,
@@ -29,7 +33,6 @@ import {
   chaptersOf,
   monthOf,
   passageText,
-  shortDate,
 } from "@/supabase/functions/_shared/reading/plan";
 import { Avatar, Empty, Select, useApp } from "./ui";
 import { useReadingDraft, type ReadingEditor } from "./reading-draft";
@@ -44,6 +47,7 @@ function CheckReading({
   date: string;
   closed: boolean;
 }) {
+  const tr = useCopy();
   const { busy } = useApp();
   const { d, active, editBook, chooseDate } = editor;
   const now = today();
@@ -79,17 +83,21 @@ function CheckReading({
   return (
     <details className="daily missionCheck">
       <summary className="between gap-2">
-        <b>{writable ? "읽기표에 기록" : "읽기 현황"}</b>
+        <b>{writable ? tr("읽기표에 기록") : tr("읽기 현황")}</b>
         <small>
-          {chapters.length - missing.length}장 완료 · {missing.length}장 남음
+          {tr(
+            "{0}장 완료 · {1}장 남음",
+            chapters.length - missing.length,
+            missing.length,
+          )}
         </small>
         <ChevronDown size={18} />
       </summary>
       <div className="missionControls">
         <div className="between flex-wrap gap-3 mt-4">
           <div>
-            <b>{d.sheet?.name ?? "내 읽기표"}</b>
-            <small>완료 여부는 내 모든 읽기표를 합산합니다.</small>
+            <b>{sheetName(tr, d.sheet?.name) ?? tr("내 읽기표")}</b>
+            <small>{tr("완료 여부는 내 모든 읽기표를 합산합니다.")}</small>
           </div>
           {writable && missing.length > 0 && (
             <button
@@ -98,17 +106,19 @@ function CheckReading({
               onClick={() => toggle(missing)}
             >
               {all
-                ? "분량 선택 해제"
+                ? tr("분량 선택 해제")
                 : date === now
-                  ? "오늘 분량 선택"
-                  : "이날 분량 선택"}
+                  ? tr("오늘 분량 선택")
+                  : tr("이날 분량 선택")}
             </button>
           )}
         </div>
         <div className="flex flex-wrap gap-2 mt-4">
           {chapters.map((c) => {
             const added = active.books[c.book]?.counts[c.chapter] ?? 0;
-            const name = books[c.book - 1].name + " " + c.chapter + "장";
+            const name = passageLabel(tr, [
+              { book: c.book, start: c.chapter, end: c.chapter },
+            ]);
             return (
               <div className="flex items-center gap-1" key={c.key}>
                 <button
@@ -120,15 +130,15 @@ function CheckReading({
                   {(completed.has(c.key) || added > 0) && <Check size={15} />}
                   {name}
                   {added > 0
-                    ? " +" + added + "회"
+                    ? " +" + tr("{0}회", added)
                     : completed.has(c.key)
-                      ? " 완료"
+                      ? tr(" 완료")
                       : ""}
                 </button>
                 {writable && added > 0 && (
                   <button
                     className="icon"
-                    aria-label={name + " 계획에서 1회 차감"}
+                    aria-label={name + tr(" 계획에서 1회 차감")}
                     disabled={busy}
                     onClick={() => editor.adjust(c.book, c.chapter, -1)}
                   >
@@ -142,7 +152,7 @@ function CheckReading({
         {writable ? (
           <div className="between gap-2 flex-wrap mt-4">
             <label className="inlineDate dailyDate">
-              실제 읽은 날짜
+              {tr("실제 읽은 날짜")}
               <input
                 type="date"
                 disabled={busy}
@@ -155,11 +165,13 @@ function CheckReading({
                 }}
               />
             </label>
-            <small>읽은 장을 누른 뒤 ‘한 번에 저장’을 눌러 주세요.</small>
+            <small>
+              {tr("읽은 장을 누른 뒤 ‘한 번에 저장’을 눌러 주세요.")}
+            </small>
           </div>
         ) : (
           <small className="mt-3">
-            해당 연도에 기록할 수 있는 읽기표가 없습니다.
+            {tr("해당 연도에 기록할 수 있는 읽기표가 없습니다.")}
           </small>
         )}
       </div>
@@ -169,6 +181,7 @@ function CheckReading({
 
 type Draft = { body: string; version: string; requestId: string };
 export function Mission() {
+  const tr = useCopy();
   const { data: d, view, go, run, save, notify, busy, open, reload } = useApp();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const editor = useReadingDraft(
@@ -220,20 +233,22 @@ export function Mission() {
       delete copy[date];
       return copy;
     });
-    notify("묵상 댓글을 등록했습니다. +1P");
+    notify(tr("묵상 댓글을 등록했습니다. +1P"));
     top.current?.scrollIntoView({ block: "start" });
   }
   function remove(id: string) {
     const requestId = newRequestId();
     open({
-      title: "댓글 삭제",
-      label: "삭제",
+      title: tr("댓글 삭제"),
+      label: tr("삭제"),
       danger: true,
       content: (
         <>
-          <p>내가 작성한 묵상 댓글을 삭제할까요? 적립된 1P도 차감됩니다.</p>
+          <p>
+            {tr("내가 작성한 묵상 댓글을 삭제할까요? 적립된 1P도 차감됩니다.")}
+          </p>
           {balance(d.wallet) < 1 && (
-            <p className="error">{deductionWarning(d.wallet, 1)}</p>
+            <p className="error">{warning(tr, d.wallet, 1)}</p>
           )}
         </>
       ),
@@ -246,7 +261,10 @@ export function Mission() {
             ? { ...view, page: page - 1 }
             : view,
         );
-        notify(recoveryNotice(result.recovered) || "댓글을 삭제했습니다. -1P");
+        notify(
+          recoveryMessage(tr, result.recovered) ||
+            tr("댓글을 삭제했습니다. -1P"),
+        );
       },
     });
   }
@@ -265,33 +283,33 @@ export function Mission() {
           }
         >
           <ChevronLeft size={17} />
-          읽기 계획
+          {tr("읽기 계획")}
         </button>
         <div className="flex items-center gap-1">
           <button
             className="icon"
-            aria-label="이전 미션"
+            aria-label={tr("이전 미션")}
             disabled={busy || index === 0}
             onClick={() => visit(dates[index - 1])}
           >
             <ChevronLeft />
           </button>
           <Select
-            aria-label="미션 날짜"
+            aria-label={tr("미션 날짜")}
             value={date}
             disabled={busy}
             onChange={(e) => visit(e.target.value)}
           >
             {dates.map((t) => (
               <option value={t} key={t}>
-                {shortDate(t)} ({"일월화수목금토"[new Date(t).getUTCDay()]})
-                {now === t ? " · 오늘" : ""}
+                {tr.shortDate(t)} ({tr.weekday(t)})
+                {now === t ? tr(" · 오늘") : ""}
               </option>
             ))}
           </Select>
           <button
             className="icon"
-            aria-label="다음 미션"
+            aria-label={tr("다음 미션")}
             disabled={busy || index === dates.length - 1}
             onClick={() => visit(dates[index + 1])}
           >
@@ -306,32 +324,39 @@ export function Mission() {
               <BookOpen size={21} />
             </span>
             <div>
-              <b>{date === now ? "오늘의 말씀 미션" : "말씀 미션"}</b>
+              <b>{date === now ? tr("오늘의 말씀 미션") : tr("말씀 미션")}</b>
               <small>
-                {d.year}년 {shortDate(date)} · {d.plan?.title ?? "공동체"}
+                {tr("{0}년 {1} ·", d.year, tr.shortDate(date))}{" "}
+                {planTitle(tr, d.plan?.title) ?? tr("공동체")}
               </small>
             </div>
           </div>
           <h1>
             {passage
-              ? passage.split(", ").map((part, i, all) => (
-                  <span key={i}>
-                    {part}
-                    {i < all.length - 1 ? ", " : ""}
-                  </span>
-                ))
+              ? storedPassage(tr, passage)
+                  .split(", ")
+                  .map((part, i, all) => (
+                    <span key={i}>
+                      {part}
+                      {i < all.length - 1 ? ", " : ""}
+                    </span>
+                  ))
               : comments
-                ? "이전 미션의 묵상"
-                : "등록된 미션이 없습니다."}
+                ? tr("이전 미션의 묵상")
+                : tr("등록된 미션이 없습니다.")}
           </h1>
           <p>
             {!comments
-              ? "읽은 말씀을 읽기표에 기록해 보세요."
+              ? tr("읽은 말씀을 읽기표에 기록해 보세요.")
               : !passage
-                ? "현재 계획에 본문이 없는 날입니다. 남겨 둔 댓글은 계속 볼 수 있어요."
+                ? tr(
+                    "현재 계획에 본문이 없는 날입니다. 남겨 둔 댓글은 계속 볼 수 있어요.",
+                  )
                 : expired || closed
-                  ? "이날의 말씀과 함께 나눈 묵상을 다시 살펴보세요."
-                  : "말씀을 읽고 마음에 남은 구절이나 생각을 댓글로 나눠 보세요."}
+                  ? tr("이날의 말씀과 함께 나눈 묵상을 다시 살펴보세요.")
+                  : tr(
+                      "말씀을 읽고 마음에 남은 구절이나 생각을 댓글로 나눠 보세요.",
+                    )}
           </p>
         </div>
         {passage && (
@@ -343,11 +368,11 @@ export function Mission() {
           <div className="between">
             <h2>
               <MessageCircle size={20} />
-              묵상 댓글 <span>{count}</span>
+              {tr("묵상 댓글")} <span>{count}</span>
             </h2>
             <button
               className="icon"
-              aria-label="댓글 새로고침"
+              aria-label={tr("댓글 새로고침")}
               disabled={busy}
               onClick={() => void run(reload)}
             >
@@ -356,7 +381,7 @@ export function Mission() {
           </div>
           <small className="shareHint">
             <Users size={15} />
-            댓글을 볼 수 있는 공동체 회원에게 이름과 댓글이 공개됩니다.
+            {tr("댓글을 볼 수 있는 공동체 회원에게 이름과 댓글이 공개됩니다.")}
           </small>
           {passage && !closed && !expired ? (
             <form
@@ -374,13 +399,16 @@ export function Mission() {
                 <div className="min-w-0">
                   <b>{d.me.name}</b>
                   <small>
-                    {shortDate(date)} 밤 12시 마감 (한국 시간) · 댓글당 1P
+                    {tr(
+                      "{0} 밤 12시 마감 (한국 시간) · 댓글당 1P",
+                      tr.shortDate(date),
+                    )}
                   </small>
                 </div>
               </div>
               <textarea
-                aria-label="묵상 댓글"
-                placeholder="오늘 말씀을 읽고 느낀 점을 남겨 주세요."
+                aria-label={tr("묵상 댓글")}
+                placeholder={tr("오늘 말씀을 읽고 느낀 점을 남겨 주세요.")}
                 rows={3}
                 required
                 maxLength={REFLECTION_LIMIT}
@@ -390,8 +418,9 @@ export function Mission() {
               />
               {changed && (
                 <p className="muted">
-                  계획이 바뀌었습니다. 새 본문을 확인한 뒤 댓글을 다시 작성해
-                  주세요.
+                  {tr(
+                    "계획이 바뀌었습니다. 새 본문을 확인한 뒤 댓글을 다시 작성해 주세요.",
+                  )}
                 </p>
               )}
               <div className="between">
@@ -402,7 +431,7 @@ export function Mission() {
                   disabled={busy || !body.trim() || changed}
                 >
                   <Send size={16} />
-                  댓글 등록
+                  {tr("댓글 등록")}
                 </button>
               </div>
             </form>
@@ -411,26 +440,28 @@ export function Mission() {
               <div className="mt-4">
                 <p className="muted">
                   {expired
-                    ? "미션 날짜가 지나 댓글 등록이 마감되었습니다. (한국 시간 기준)"
-                    : "마감된 연도에는 댓글을 등록할 수 없습니다."}
+                    ? tr(
+                        "미션 날짜가 지나 댓글 등록이 마감되었습니다. (한국 시간 기준)",
+                      )
+                    : tr("마감된 연도에는 댓글을 등록할 수 없습니다.")}
                 </p>
                 {body.trim() && (
                   <label className="mt-3">
-                    작성 중이던 내용은 복사할 수 있어요.
+                    {tr("작성 중이던 내용은 복사할 수 있어요.")}
                     <textarea readOnly rows={3} value={body} />
                     <button
                       type="button"
                       className="link"
                       onClick={() => write("")}
                     >
-                      임시 글 지우기
+                      {tr("임시 글 지우기")}
                     </button>
                   </label>
                 )}
               </div>
             )
           )}
-          {!count && <Empty>아직 묵상 댓글이 없습니다.</Empty>}
+          {!count && <Empty>{tr("아직 묵상 댓글이 없습니다.")}</Empty>}
           {d.comments.map((c) => (
             <article className="missionComment" key={c.id}>
               <Avatar who={c} size={48} />
@@ -446,11 +477,13 @@ export function Mission() {
                       disabled={busy}
                       onClick={() => remove(c.id)}
                     >
-                      삭제
+                      {tr("삭제")}
                     </button>
                   )}
                 </div>
-                {c.passage !== passage && <small>{c.passage}</small>}
+                {c.passage !== passage && (
+                  <small>{storedPassage(tr, c.passage)}</small>
+                )}
                 <p>{c.body}</p>
               </div>
             </article>
@@ -462,7 +495,7 @@ export function Mission() {
                 disabled={!page || busy}
                 onClick={() => visit(date, page - 1)}
               >
-                이전 댓글
+                {tr("이전 댓글")}
               </button>
               <small>
                 {page + 1} / {Math.max(1, Math.ceil(count / COMMENT_PAGE_SIZE))}
@@ -472,7 +505,7 @@ export function Mission() {
                 disabled={busy || (page + 1) * COMMENT_PAGE_SIZE >= count}
                 onClick={() => visit(date, page + 1)}
               >
-                다음 댓글
+                {tr("다음 댓글")}
               </button>
             </div>
           )}

@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useQuery } from "@tanstack/react-query";
@@ -26,6 +27,7 @@ export function VersePicker({
   value: VerseReference[];
   onChange: (verses: VerseReference[]) => void;
 }) {
+  const tr = useCopy();
   const choices = ranges.flatMap((range) =>
     Array.from(
       { length: range.chapter_end - range.chapter_start + 1 },
@@ -92,22 +94,20 @@ export function VersePicker({
   return (
     <View className="gap-3">
       <Text className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-        성경 번역본 · {VERSION_LABELS[version]}
+        {tr("성경 번역본 · {0}", tr.system(VERSION_LABELS[version]))}
       </Text>
       <Choice
-        label="묵상할 성경 장"
+        label={tr("묵상할 성경 장")}
         value={`${current?.book}:${current?.chapter}`}
         options={choices.map((item) => ({
           value: `${item.book}:${item.chapter}`,
-          label: `${
-            COMMUNITY_BOOKS.find((book) => book.bookCode === item.book)
-              ?.bookName.ko
-          } ${item.chapter}장`,
+          label: tr("{0} {1}장", COMMUNITY_BOOKS.find((book) => book.bookCode === item.book)
+              ?.bookName[tr.language], item.chapter),
         }))}
         onChange={setSelected}
       />
       <Text className="text-sm text-gray-600 dark:text-gray-400">
-        구절을 눌러 선택하세요. 여러 장에서 최대 50절 · {value.length}절 선택됨
+        {tr("구절을 눌러 선택하세요. 여러 장에서 최대 50절 · {0}절 선택됨", value.length)}
       </Text>
       {value.length
         ? (
@@ -115,7 +115,7 @@ export function VersePicker({
             {value.map((item) => (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="선택 구절 삭제"
+                accessibilityLabel={tr("선택 구절 삭제")}
                 key={`${item.book_code}:${item.chapter}:${item.verse}`}
                 onPress={() => onChange(value.filter((v) => v !== item))}
                 className="rounded-full bg-green-100 px-3 py-2 dark:bg-green-950"
@@ -123,7 +123,7 @@ export function VersePicker({
                 <Text className="text-sm text-green-800 dark:text-green-200">
                   {COMMUNITY_BOOKS.find((book) =>
                     book.bookCode === item.book_code
-                  )?.bookName.ko} {item.chapter}:{item.verse} ×
+                  )?.bookName[tr.language]} {item.chapter}:{item.verse} ×
                 </Text>
               </Pressable>
             ))}
@@ -133,7 +133,7 @@ export function VersePicker({
       {ids.isError
         ? (
           <CommunityButton secondary onPress={() => void ids.refetch()}>
-            구절 목록 다시 불러오기
+            {tr("구절 목록 다시 불러오기")}
           </CommunityButton>
         )
         : null}
@@ -141,10 +141,10 @@ export function VersePicker({
         ? (
           <>
             <Text className="text-sm text-gray-600 dark:text-gray-400">
-              원문을 불러오지 못했습니다. 구절 번호로 선택할 수 있습니다.
+              {tr("원문을 불러오지 못했습니다. 구절 번호로 선택할 수 있습니다.")}
             </Text>
             <CommunityButton secondary onPress={() => void text.refetch()}>
-              원문 다시 불러오기
+              {tr("원문 다시 불러오기")}
             </CommunityButton>
           </>
         )
@@ -152,14 +152,14 @@ export function VersePicker({
       {ids.isPending
         ? (
           <Text className="text-gray-600 dark:text-gray-400">
-            구절을 불러오는 중입니다.
+            {tr("구절을 불러오는 중입니다.")}
           </Text>
         )
         : null}
       {!ids.isPending && !ids.isError && ids.data?.length === 0
         ? (
           <Text className="text-red-600">
-            성경 구절 목록이 아직 준비되지 않았습니다.
+            {tr("성경 구절 목록이 아직 준비되지 않았습니다.")}
           </Text>
         )
         : null}
@@ -184,7 +184,7 @@ export function VersePicker({
             >
               <View className="pt-1"><AppIcon name={checked ? "checkmark-circle" : "ellipse-outline"} size={22} /></View>
               <Text className="flex-1 text-base leading-7 text-gray-900 dark:text-white">
-                {verse} {rows.get(verse) ?? "절"}
+                {verse} {rows.get(verse) ?? tr("절")}
               </Text>
             </Pressable>
           );

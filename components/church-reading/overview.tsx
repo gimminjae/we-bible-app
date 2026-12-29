@@ -1,3 +1,5 @@
+import { historyLabel, passageLabel, sheetName } from "./localize";
+import { useCopy } from "@/utils/dom-language";
 import { permissions } from "@/supabase/functions/_shared/reading/access";
 import { PersonalLink } from "./personal-rankings";
 import { WardrobeLink } from "./wardrobe";
@@ -17,17 +19,13 @@ import {
   ChartNoAxesColumn,
 } from "lucide-react";
 import {
-  entryLabel,
   percent,
   type Department,
   type Stats,
   type Team,
   today,
 } from "@/supabase/functions/_shared/reading/common";
-import {
-  chaptersOf,
-  passageText,
-} from "@/supabase/functions/_shared/reading/plan";
+import { chaptersOf } from "@/supabase/functions/_shared/reading/plan";
 import { useMissionDay } from "./use-mission-day";
 import {
   useApp,
@@ -40,8 +38,9 @@ import {
   Toggle,
   type ChurchSectionName,
 } from "./ui";
-const readable = (n: number) => n.toLocaleString("ko-KR");
+const readable = (n: number) => n.toLocaleString("en-US");
 export function Progress({ row }: { row?: Stats }) {
+  const tr = useCopy();
   const n = row?.count ?? 0;
   return (
     <div className="progress">
@@ -51,16 +50,16 @@ export function Progress({ row }: { row?: Stats }) {
           <small>%</small>
         </strong>
         <span>
-          {readable(n)} <em>/ 1,189장</em>
+          {readable(n)} <em>{tr("/ 1,189장")}</em>
         </span>
       </div>
       <Bar value={percent(n)} />
       <div className="substats">
         <span>
-          구약 <b>{row?.ot ?? 0}</b> / 929
+          {tr("구약")} <b>{row?.ot ?? 0}</b> / 929
         </span>
         <span>
-          신약 <b>{n - (row?.ot ?? 0)}</b> / 260
+          {tr("신약")} <b>{n - (row?.ot ?? 0)}</b> / 260
         </span>
       </div>
     </div>
@@ -68,10 +67,11 @@ export function Progress({ row }: { row?: Stats }) {
 }
 
 export function MonthSelect() {
+  const tr = useCopy();
   const { go, data: d, view } = useApp();
   return (
     <Select
-      aria-label="조회 월"
+      aria-label={tr("조회 월")}
       value={d.month}
       onChange={(e) =>
         go(view.path, { ...view, month: Number(e.target.value) })
@@ -79,13 +79,14 @@ export function MonthSelect() {
     >
       {Array.from({ length: 12 }, (_, i) => (
         <option key={i} value={i + 1}>
-          {i + 1}월
+          {tr("{0}월", i + 1)}
         </option>
       ))}
     </Select>
   );
 }
 function TeamRow({ t }: { t: Team }) {
+  const tr = useCopy();
   const { go, data: d } = useApp();
   const can = permissions(d.me).roster(t.id);
   return (
@@ -100,7 +101,7 @@ function TeamRow({ t }: { t: Team }) {
         <div className="between">
           <b>{t.name}</b>
           <strong style={{ color: "var(--green)" }}>
-            {readable(t.total)}장
+            {tr("{0}장", readable(t.total))}
           </strong>
         </div>
         <Bar value={percent(t.total, d.teams[0]?.total)} color={t.color} />
@@ -110,23 +111,27 @@ function TeamRow({ t }: { t: Team }) {
   );
 }
 function Monthly() {
+  const tr = useCopy();
   const { data: d } = useApp();
   return (
     <section className="card pad">
       <div className="between">
         <h2>
           <ChartNoAxesColumn size={19} />
-          부서별 읽기량
+          {tr("부서별 읽기량")}
         </h2>
         <MonthSelect />
       </div>
       {d.teams.map((t) => (
         <TeamRow key={t.id} t={t} />
       ))}
-      {!d.teams.length && <Empty>등록된 부서가 없습니다.</Empty>}
+      {!d.teams.length && <Empty>{tr("등록된 부서가 없습니다.")}</Empty>}
       <small className="mt-4">
-        {d.year}년 {d.month}월에 읽은 장수를 합산합니다. 다시 읽은 장도
-        포함됩니다.
+        {tr(
+          "{0}년 {1}월에 읽은 장수를 합산합니다. 다시 읽은 장도 포함됩니다.",
+          d.year,
+          d.month,
+        )}
       </small>
     </section>
   );
@@ -138,22 +143,28 @@ export function ChurchLinks({
   openSection: (section: ChurchSectionName) => void;
   manage?: boolean;
 }) {
+  const tr = useCopy();
   return (
-    <div className="card churchLinks" role="group" aria-label="공동체 활동">
+    <div
+      className="card churchLinks"
+      role="group"
+      aria-label={tr("공동체 활동")}
+    >
       <button onClick={() => openSection("community")}>
-        <MessagesSquare size={19} /> 게시판
+        <MessagesSquare size={19} /> {tr("게시판")}
       </button>
       <button onClick={() => openSection("prayers")}>
-        <HeartHandshake size={19} /> 기도
+        <HeartHandshake size={19} /> {tr("기도")}
       </button>
       <button onClick={() => openSection("members")}>
-        <UsersRound size={19} /> {manage ? "가입 관리" : "회원"}
+        <UsersRound size={19} /> {manage ? tr("가입 관리") : tr("회원")}
       </button>
     </div>
   );
 }
 
 export function Home() {
+  const tr = useCopy();
   const { data: d, go, openSection } = useApp();
   const first = d.firstSheetId;
   const now = useMissionDay(d.updated);
@@ -168,14 +179,14 @@ export function Home() {
       <div className="between heading">
         <div>
           <p className="eyebrow">
-            {new Date(now + "T12:00:00+09:00").toLocaleDateString("ko-KR", {
+            {new Date(now + "T12:00:00+09:00").toLocaleDateString(tr.locale, {
               month: "long",
               day: "numeric",
               weekday: "long",
               timeZone: "Asia/Seoul",
             })}
           </p>
-          <h1>{d.me.name}님, 반가워요!</h1>
+          <h1>{tr("{0}님, 반가워요!", d.me.name)}</h1>
         </div>
         {team && (
           <button
@@ -198,11 +209,17 @@ export function Home() {
             <>
               <h2>
                 <CalendarDays size={19} />
-                오늘 읽을 말씀
+                {tr("오늘 읽을 말씀")}
               </h2>
-              <strong className="dailyTitle">{passageText(readings)}</strong>
+              <strong className="dailyTitle">
+                {passageLabel(tr, readings)}
+              </strong>
               <p className="muted">
-                {complete}장 완료 · {chapters.length - complete}장 남음
+                {tr(
+                  "{0}장 완료 · {1}장 남음",
+                  complete,
+                  chapters.length - complete,
+                )}
               </p>
             </>
           )}
@@ -220,12 +237,12 @@ export function Home() {
             >
               <PenLine size={18} />
               {blocked
-                ? "기록 보기"
+                ? tr("기록 보기")
                 : first && d.year > Number(now.slice(0, 4))
-                  ? "읽기표 미리보기"
+                  ? tr("읽기표 미리보기")
                   : first
-                    ? "읽기 기록하기"
-                    : "읽기표 만들기"}
+                    ? tr("읽기 기록하기")
+                    : tr("읽기표 만들기")}
             </button>
             {hasMission && permissions(d.me).comments && (
               <button
@@ -233,7 +250,7 @@ export function Home() {
                 onClick={() => go("/mission", { day: now })}
               >
                 <MessageCircle size={17} />
-                묵상 댓글 {d.commentCounts[now] ?? 0}
+                {tr("묵상 댓글 {0}", d.commentCounts[now] ?? 0)}
               </button>
             )}
           </div>
@@ -258,7 +275,7 @@ export function Home() {
         >
           <h2>
             <CalendarDays size={19} />
-            2027년 읽기 계획 미리보기
+            {tr("2027년 읽기 계획 미리보기")}
           </h2>
           <ChevronRight size={18} />
         </button>
@@ -267,7 +284,7 @@ export function Home() {
         {permissions(d.me).teams && <Monthly />}
         <section className="card pad">
           <div className="between">
-            <h2>내 읽기 현황</h2>
+            <h2>{tr("내 읽기 현황")}</h2>
             <button
               className="link"
               onClick={() =>
@@ -278,31 +295,33 @@ export function Home() {
                 })
               }
             >
-              계획 보기 <ChevronRight />
+              {tr("계획 보기")} <ChevronRight />
             </button>
           </div>
           {[
-            [d.month + "월 읽기량", readable(d.monthly) + "장"],
-            ["연간 읽기량", readable(d.ownerStats.total) + "장"],
-            ["통독 횟수", d.ownerStats.rounds + "독"],
+            [tr("{0}월 읽기량", d.month), tr("{0}장", readable(d.monthly))],
+            [tr("연간 읽기량"), tr("{0}장", readable(d.ownerStats.total))],
+            [tr("통독 횟수"), tr("{0}독", d.ownerStats.rounds)],
           ].map(([key, val]) => (
             <div className="listrow" key={key}>
               <b className="grow">{key}</b>
               <strong>{val}</strong>
             </div>
           ))}
-          <small>통독 진도는 여러 표에서 읽은 같은 장을 한 번만 셉니다.</small>
+          <small>
+            {tr("통독 진도는 여러 표에서 읽은 같은 장을 한 번만 셉니다.")}
+          </small>
         </section>
       </div>
       <div className="mt-5">
         <section className="card pad">
           <div className="between">
-            <h2>최근 읽기 기록</h2>
+            <h2>{tr("최근 읽기 기록")}</h2>
             <button
               className="link"
               onClick={() => go("/reading", { list: true })}
             >
-              전체 보기 <ChevronRight />
+              {tr("전체 보기")} <ChevronRight />
             </button>
           </div>
           {d.entries.slice(0, 4).map((e) => (
@@ -321,57 +340,61 @@ export function Home() {
                 <BookOpen />
               </span>
               <span className="grow">
-                <b>{entryLabel(e)}</b>
+                <b>{historyLabel(tr, e)}</b>
                 <small>
-                  {e.sheet_name}
-                  {e.reflection && " · 묵상 기록"}
+                  {sheetName(tr, e.sheet_name)}
+                  {e.reflection && tr(" · 묵상 기록")}
                 </small>
               </span>
               <small>
                 {e.date === today()
-                  ? "오늘"
+                  ? tr("오늘")
                   : e.date.slice(5).replace("-", ".")}
               </small>
               <ChevronRight size={16} />
             </button>
           ))}
-          {!d.entries.length && <Empty>올해의 첫 읽기를 기록해 보세요.</Empty>}
+          {!d.entries.length && (
+            <Empty>{tr("올해의 첫 읽기를 기록해 보세요.")}</Empty>
+          )}
         </section>
       </div>
     </>
   );
 }
 export function Ranking() {
+  const tr = useCopy();
   const { data: d } = useApp();
   return (
     <>
-      <Title title="월별 부서 순위">
+      <Title title={tr("월별 부서 순위")}>
         <PersonalLink />
       </Title>
       <Monthly />
       {permissions(d.me).reading !== "none" && (
         <p className="muted mt-4">
-          담당 부서를 선택하면 부서원의 읽기표를 볼 수 있습니다.
+          {tr("담당 부서를 선택하면 부서원의 읽기표를 볼 수 있습니다.")}
         </p>
       )}
     </>
   );
 }
 export function Departments() {
+  const tr = useCopy();
   const { data: d, view, open, save, go } = useApp();
   const dep = d.departments.find((t) => t.id === view.department);
   const team = d.teams.find((t) => t.id === view.department);
   const edit = (t?: Department) =>
     open({
-      title: t ? "부서 수정" : "부서 추가",
+      title: t ? tr("부서 수정") : tr("부서 추가"),
       content: (
         <>
           <label>
-            부서 이름
+            {tr("부서 이름")}
             <input required name="name" maxLength={60} defaultValue={t?.name} />
           </label>
           <label>
-            대표 색상
+            {tr("대표 색상")}
             <input
               type="color"
               name="color"
@@ -380,7 +403,7 @@ export function Departments() {
           </label>
           {d.me.admin && t && (
             <Toggle name="active" checked={t.active}>
-              활동 부서
+              {tr("활동 부서")}
             </Toggle>
           )}
         </>
@@ -400,7 +423,7 @@ export function Departments() {
     return access.teams ? (
       <Ranking />
     ) : (
-      <Empty>부서 현황을 열람할 수 없습니다.</Empty>
+      <Empty>{tr("부서 현황을 열람할 수 없습니다.")}</Empty>
     );
   if (dep && (d.me.admin || access.roster(dep.id)))
     return (
@@ -410,7 +433,7 @@ export function Departments() {
           onClick={() => go("/departments", { month: d.month })}
         >
           <ChevronLeft />
-          부서 목록
+          {tr("부서 목록")}
         </button>
         <Title title={dep.name}>
           <MonthSelect />
@@ -425,10 +448,11 @@ export function Departments() {
             {access.teams && (
               <div className="grow">
                 <h2>
-                  {d.month}월 · {readable(team?.total ?? 0)}장
+                  {tr("{0}월 · {1}장", d.month, readable(team?.total ?? 0))}
                 </h2>
                 <small>
-                  {team ? team.rank + "위" : "집계 제외"} · {d.year}년
+                  {team ? tr("{0}위", team.rank) : tr("집계 제외")}{" "}
+                  {tr("· {0}년", d.year)}
                 </small>
               </div>
             )}
@@ -437,23 +461,25 @@ export function Departments() {
                 className="soft"
                 onClick={() => go("/plans", { department: dep.id })}
               >
-                계획 관리
+                {tr("계획 관리")}
               </button>
             )}
             <CommentStatsLink department={dep.id} month={d.month} />
             {d.me.admin && (
               <button className="link" onClick={() => edit(dep)}>
-                부서 수정
+                {tr("부서 수정")}
               </button>
             )}
           </div>
         </section>
         {access.roster(dep.id) && (
           <section className="card pad mt-5">
-            <h2>현재 소속 회원</h2>
+            <h2>{tr("현재 소속 회원")}</h2>
             <small>
-              {d.month}월 읽기량과 연간 1독 진도입니다. 소속이 바뀌면 다음
-              달부터 새 부서에 합산합니다.
+              {tr(
+                "{0}월 읽기량과 연간 1독 진도입니다. 소속이 바뀌면 다음 달부터 새 부서에 합산합니다.",
+                d.month,
+              )}
             </small>
             {d.roster.map((m) => (
               <button
@@ -465,32 +491,34 @@ export function Departments() {
                 <Avatar who={m} />
                 <div className="grow">
                   <b>{m.name}</b>
-                  {m.editor ? " · 임원" : ""}
+                  {m.editor ? tr(" · 임원") : ""}
                   <small>
-                    연간 {percent(m.count)}%
+                    {tr("연간 {0}%", percent(m.count))}
                     {!m.included
-                      ? " · 합산 제외"
+                      ? tr(" · 합산 제외")
                       : m.group_id !== dep.id
-                        ? " · 이전 소속 기준"
+                        ? tr(" · 이전 소속 기준")
                         : ""}
                   </small>
                 </div>
-                <b>{readable(m.monthly)}장</b>
+                <b>{tr("{0}장", readable(m.monthly))}</b>
                 <ChevronRight size={16} />
               </button>
             ))}
-            {!d.roster.length && <Empty>현재 소속 회원이 없습니다.</Empty>}
+            {!d.roster.length && (
+              <Empty>{tr("현재 소속 회원이 없습니다.")}</Empty>
+            )}
           </section>
         )}
       </>
     );
   return (
     <>
-      <Title title="부서 현황">
+      <Title title={tr("부서 현황")}>
         {d.me.admin && (
           <button className="btn" onClick={() => edit()}>
             <Plus />
-            부서 추가
+            {tr("부서 추가")}
           </button>
         )}
       </Title>
@@ -502,7 +530,11 @@ export function Departments() {
       {(d.me.admin || access.reading !== "none") && (
         <>
           <div className="between mb-4">
-            <h2>{access.reading === "none" ? "부서 관리" : "부서원 읽기표"}</h2>
+            <h2>
+              {access.reading === "none"
+                ? tr("부서 관리")
+                : tr("부서원 읽기표")}
+            </h2>
             <MonthSelect />
           </div>
           <div className="cols">
@@ -520,15 +552,19 @@ export function Departments() {
                     <h2>
                       <Avatar who={t} />
                       <span>{t.name}</span>
-                      {!t.active ? " (보관)" : ""}
+                      {!t.active ? tr(" (보관)") : ""}
                     </h2>
                     <ChevronRight />
                   </div>
                   {access.teams && (
                     <p className="mt-4">
-                      {d.month}월 ·{" "}
-                      {readable(d.teams.find((g) => g.id === t.id)?.total ?? 0)}
-                      장
+                      {tr(
+                        "{0}월 · {1}장",
+                        d.month,
+                        readable(
+                          d.teams.find((g) => g.id === t.id)?.total ?? 0,
+                        ),
+                      )}
                     </p>
                   )}
                 </button>

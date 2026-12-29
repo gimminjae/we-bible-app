@@ -2863,4 +2863,20 @@ body {overflow:visible}
   .churchLinks button { font-size: .83rem; gap: 4px; }
   .churchLinks svg { width: 17px; }
 }
+
+/* Keep seven tab labels legible without truncating English actions. */
+:lang(en) .dailyTitle { text-wrap: balance; }
+:lang(en) .selectionBar button, :lang(en) .missionActions button,
+:lang(en) .avStudio button { white-space: normal; line-height: 1.24; }
+@media (max-width: 900px) {
+  nav:lang(en) button { min-width: 0; padding-inline: 1px; font-size: clamp(10px, 2.96vw, 13px); }
+}
+@media (max-width: 400px) {
+  :lang(en) .avTabs { grid-template-columns: 1fr 0.85fr 1.35fr 0.8fr 1fr; }
+  :lang(en) .avTabs button { font-size: clamp(11px, 3.55vw, 13px); padding-inline: 0; }
+  :lang(en) .commentSummary dt { overflow-wrap: normal; }
+  :lang(en) .churchLinks button { flex-direction: column; font-size: .8rem; }
+  :lang(en) .missionActions { gap: 5px; }
+  :lang(en) .missionActions button { padding-inline: 9px; }
+}
 `;

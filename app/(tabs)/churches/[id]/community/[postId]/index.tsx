@@ -1,3 +1,4 @@
+import { useCopy } from "@/utils/use-copy";
 import { useAppSettings } from "@/contexts/app-settings";
 import { useState } from "react";
 import { FlatList, Text, View } from "react-native";
@@ -34,6 +35,7 @@ function PostContent(
     busy: boolean;
   },
 ) {
+  const tr = useCopy();
   const router = useRouter();
   const dark = useAppSettings().theme === "dark";
   const downloads = useCommunityAttachments(
@@ -49,20 +51,20 @@ function PostContent(
       if (!file) throw new Error("NOT_FOUND");
       await Linking.openURL(file.url);
     } catch (error) {
-      showToast(communityError(error));
+      showToast(tr.system(communityError(error)));
     }
   }
   return (
     <View className="mb-5 gap-4 rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
       <Text className="text-sm font-semibold text-green-700 dark:text-green-300">
-        {post.post_type === "bible_reading" ? "함께 성경읽기" : "일반 글"}
+        {post.post_type === "bible_reading" ? tr("함께 성경읽기") : tr("일반 글")}
       </Text>
       <Text className="text-2xl font-bold leading-8 text-gray-900 dark:text-white">
         {post.title}
       </Text>
       <Text className="text-sm text-gray-500">
-        {post.author_name} · {new Date(post.created_at).toLocaleString("ko-KR")}
-        {post.version > 1 ? " · 수정됨" : ""}
+        {post.author_name} · {new Date(post.created_at).toLocaleString(tr.locale)}
+        {post.version > 1 ? tr(" · 수정됨") : ""}
       </Text>
       {post.ranges.length
         ? (
@@ -72,13 +74,13 @@ function PostContent(
                 key={`${range.book_code}:${range.chapter_start}`}
                 className="text-green-800 dark:text-green-200"
               >
-                {rangeLabel(range)}
+                {rangeLabel(range, tr.language)}
               </Text>
             ))}
           </View>
         )
         : null}
-      <RichEditor
+      <RichEditor language={tr.language}
         key={post.version}
         initialContent={post.body}
         readOnly
@@ -97,7 +99,7 @@ function PostContent(
             secondary
             onPress={() => void downloads.refetch()}
           >
-            이미지 다시 불러오기
+            {tr("이미지 다시 불러오기")}
           </CommunityButton>
         )
         : null}
@@ -136,13 +138,13 @@ function PostContent(
           disabled={busy}
           onPress={() => void run("like_post", { liked: !post.liked })}
         >
-          좋아요 {post.like_count}
+          {tr("좋아요 {0}", post.like_count)}
         </CommunityButton>
         {post.can_edit
           ? (
             <DetailActionButton
               action="edit"
-              label="글 수정"
+              label={tr("글 수정")}
               disabled={busy}
               onPress={() =>
                 router.push(
@@ -155,11 +157,11 @@ function PostContent(
           ? (
             <DetailActionButton
               action="delete"
-              label="글 삭제"
+              label={tr("글 삭제")}
               variant="outline"
               disabled={busy}
               onPress={() =>
-                void confirmCommunity("이 글과 댓글을 삭제할까요?").then(
+                void confirmCommunity(tr, tr("이 글과 댓글을 삭제할까요?")).then(
                   (yes) => {
                     if (yes) {
                       void run("delete_post", {
@@ -173,12 +175,13 @@ function PostContent(
           : null}
       </View>
       <Text className="text-base font-semibold text-gray-900 dark:text-white">
-        댓글 {post.comment_count}
+        {tr("댓글 {0}", post.comment_count)}
       </Text>
     </View>
   );
 }
 export default function CommunityPostScreen() {
+  const tr = useCopy();
   const { id, postId } = useLocalSearchParams<{ id: string; postId: string }>();
   const router = useRouter();
   const query = useCommunityPost(id, postId);
@@ -199,22 +202,22 @@ export default function CommunityPostScreen() {
         router.replace(`/churches/${id}/community` as never);
       } else await refresh();
     } catch (error) {
-      showToast(communityError(error));
+      showToast(tr.system(communityError(error)));
     } finally {
       setBusy(false);
     }
   }
   return (
-    <CommunityShell title="공동체 이야기" onBack={() => router.back()}>
+    <CommunityShell title={tr("공동체 이야기")} onBack={() => router.back()}>
       {!query.data
         ? (
           <CommunityNotice
             loading={query.isPending && !query.unavailable}
             message={query.unavailable
-              ? "로그인 후 이용해 주세요."
+              ? tr("로그인 후 이용해 주세요.")
               : query.isError
-              ? communityError(query.error)
-              : "글을 불러오는 중입니다."}
+              ? tr.system(communityError(query.error))
+              : tr("글을 불러오는 중입니다.")}
             onRetry={() => void query.refetch()}
           />
         )
@@ -240,7 +243,7 @@ export default function CommunityPostScreen() {
               <View className="mb-3 gap-3 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
                 <Text className="text-sm font-semibold text-gray-900 dark:text-white">
                   {item.author_name} ·{" "}
-                  {new Date(item.created_at).toLocaleDateString("ko-KR")}
+                  {new Date(item.created_at).toLocaleDateString(tr.locale)}
                 </Text>
                 {item.meditation
                   ? <MeditationContent meditation={item.meditation} />
@@ -264,13 +267,13 @@ export default function CommunityPostScreen() {
                         liked: !item.liked,
                       })}
                   >
-                    좋아요 {item.like_count}
+                    {tr("좋아요 {0}", item.like_count)}
                   </CommunityButton>
                   {item.can_edit
                     ? (
                       <DetailActionButton
                         action="edit"
-                        label="댓글 수정"
+                        label={tr("댓글 수정")}
                         disabled={busy}
                         onPress={() => setEditing(item)}
                       />
@@ -280,11 +283,11 @@ export default function CommunityPostScreen() {
                     ? (
                       <DetailActionButton
                         action="delete"
-                        label="댓글 삭제"
+                        label={tr("댓글 삭제")}
                         variant="outline"
                         disabled={busy}
                         onPress={() =>
-                          void confirmCommunity("댓글을 삭제할까요?").then(
+                          void confirmCommunity(tr, tr("댓글을 삭제할까요?")).then(
                             (yes) => {
                               if (yes) {
                                 void run("delete_comment", {
@@ -320,7 +323,7 @@ export default function CommunityPostScreen() {
                 {comments.isError
                   ? (
                     <CommunityNotice
-                      message={communityError(comments.error)}
+                      message={tr.system(communityError(comments.error))}
                       onRetry={() => void comments.refetch()}
                     />
                   )
@@ -333,8 +336,8 @@ export default function CommunityPostScreen() {
                       onPress={() => void comments.fetchNextPage()}
                     >
                       {comments.isFetchingNextPage
-                        ? "불러오는 중…"
-                        : "댓글 더 보기"}
+                        ? tr("불러오는 중…")
+                        : tr("댓글 더 보기")}
                     </CommunityButton>
                   )
                   : null}
