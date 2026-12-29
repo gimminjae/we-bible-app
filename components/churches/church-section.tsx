@@ -34,7 +34,7 @@ import { useChurchActions, useChurchDetail } from '@/hooks/use-churches';
 import { useLoading } from '@/hooks/use-loading';
 import { useResponsive } from '@/hooks/use-responsive';
 import { formatShortDateTime } from '@/lib/date';
-import { uploadImageAndSave } from '@/lib/image-storage';
+import { churchCover } from '@/lib/church-image';
 import { buildPrayerLabel } from '@/lib/prayer';
 import type { ChurchMembership, ChurchPrayer } from '@/lib/church';
 import { useI18n } from '@/utils/i18n';
@@ -863,20 +863,11 @@ export function ChurchSection({ section }: { section: Section }) {
     setProcessingKey('update-church-image');
 
     try {
-      const image = await uploadImageAndSave({
-        uri: asset.uri,
-        fileName: asset.fileName,
-        mimeType: asset.mimeType,
-        fileSize: asset.fileSize,
-        objectKeyPrefix: 'we-bible/churches',
-        datePathFormat: 'month',
-      });
-      await updateChurchImage(churchDetail.church.id, image.url);
+      const cover = await churchCover(asset);
+      await updateChurchImage(churchDetail.church.id, cover);
       showToast(t('toast.churchImageUpdated'));
-    } catch (imageError) {
-      showToast(
-        imageError instanceof Error ? imageError.message : t('church.imageUpdateFailed'),
-      );
+    } catch {
+      showToast(t('church.imageUpdateFailed'));
     } finally {
       setProcessingKey(null);
     }
