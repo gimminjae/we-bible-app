@@ -23,6 +23,7 @@ import type { Dashboard } from "@/supabase/functions/_shared/reading/common";
 import {
   request,
   type Bridge,
+  type OpenSection,
   Select,
   Context,
   Dialog,
@@ -34,7 +35,7 @@ import {
   type ChangeResult,
 } from "./ui";
 import { ScreenCache, screenRequest } from "./screen-cache";
-import { Home, Ranking, Departments } from "./overview";
+import { Home, Ranking, Departments, ChurchLinks } from "./overview";
 import { CommentStats } from "./comment-stats";
 import { Mission } from "./mission";
 import { Wardrobe } from "./wardrobe";
@@ -56,6 +57,7 @@ type Props = {
   churchName: string;
   invoke: Bridge;
   pickPhoto: () => Promise<string | null>;
+  onSection: OpenSection;
   onExit: () => Promise<void>;
   onPageChange: () => Promise<void>;
   back: number;
@@ -66,6 +68,7 @@ export default function ReadingApp({
   churchName,
   invoke,
   pickPhoto,
+  onSection,
   onExit,
   onPageChange,
   back,
@@ -82,14 +85,18 @@ export default function ReadingApp({
   // Report only committed screen changes. Refreshes, filters, book selection,
   // drafts and modal state do not represent a new page.
   const lastPage = useRef<string | null>(null);
-  const page = !data ? null
-    : view.path === "/departments" ? [view.path, view.department].join(":")
-    : view.path === "/reading" ? [view.path, data.owner.id, data.sheet?.id, !!view.chapter].join(":")
-    : view.path;
+  const page = !data
+    ? null
+    : view.path === "/departments"
+      ? [view.path, view.department].join(":")
+      : view.path === "/reading"
+        ? [view.path, data.owner.id, data.sheet?.id, !!view.chapter].join(":")
+        : view.path;
   useEffect(() => {
     const previous = lastPage.current;
     lastPage.current = page;
-    if (page && previous && previous !== page) void onPageChange().catch(() => {});
+    if (page && previous && previous !== page)
+      void onPageChange().catch(() => {});
   }, [page, onPageChange]);
 
   const lock = useRef(false);
@@ -298,6 +305,7 @@ export default function ReadingApp({
         {error ? (
           <>
             <p role="alert">{error}</p>
+            <ChurchLinks openSection={onSection} />
             <button
               className="btn"
               onClick={() => void refresh({ path: "/" }, true)}
@@ -305,13 +313,13 @@ export default function ReadingApp({
               다시 시도
             </button>
             <button className="link" onClick={() => void onExit()}>
-              공동체로 돌아가기
+              공동체 목록으로
             </button>
           </>
         ) : (
           <>
             <LoaderCircle className="animate-spin" />
-            성경읽기를 불러오고 있어요.
+            공동체를 불러오고 있어요.
           </>
         )}
       </div>
@@ -337,6 +345,7 @@ export default function ReadingApp({
         save,
         run,
         exit,
+        openSection: (section) => guard(() => void onSection(section)),
         doc,
         pickPhoto,
       }}
@@ -344,17 +353,22 @@ export default function ReadingApp({
       <header>
         <div className="wrap top">
           <button
-            className="readerBack"
-            aria-label={view.path === "/" ? "공동체로 돌아가기" : "이전 화면"}
+            className="brand readerBack"
+            aria-label={view.path === "/" ? "공동체 목록으로" : "이전 화면"}
             onClick={previous}
           >
-            <ChevronLeft size={21} />
-            <span>
-              <small>{churchName}</small>
-              <b>공동체 성경읽기</b>
-            </span>
+            <ChevronLeft size={19} />
+            <svg aria-hidden="true" viewBox="0 0 48 48" width="36" height="36">
+              <rect width="48" height="48" rx="14" fill="#0f766e" />
+              <path
+                fill="white"
+                d="M8 15q8-1 14 4v19q-6-5-14-4zM40 15q-8-1-14 4v19q6-5 14-4zM22.5 5h3v12h-3zM19 9h10v3H19z"
+              />
+            </svg>
+            <span title={churchName}>{churchName}</span>
+            <strong>성경읽기</strong>
           </button>
-          <nav>
+          <nav aria-label="공동체 메뉴">
             {nav.map(([path, label, Icon]) => (
               <button
                 key={path}

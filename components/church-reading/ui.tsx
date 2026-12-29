@@ -52,7 +52,10 @@ export type ChangeResult = {
   recovered?: RecoveredItem[];
   preview?: Look;
 };
+export type ChurchSectionName = "community" | "prayers" | "members";
+export type OpenSection = (section: ChurchSectionName) => Promise<void>;
 export type AppContext = {
+  openSection: (section: ChurchSectionName) => void;
   data: Dashboard;
   view: View;
   draftRef: React.RefObject<{

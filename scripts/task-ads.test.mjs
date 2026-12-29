@@ -93,18 +93,20 @@ test('only the third, sixth and ninth transitions present a card, including tab 
 
 test('church reading pages share the native count and stale bridge events are ignored', async () => {
   const a = await app();
-  await a.reader();
+  await a.reader('15');
   a.route('/churches');
   await a.ready();
-  a.route('/church-reading');
+  a.route('/church-reading'); // legacy redirect, not another transition
+  a.route('/churches/15');
+  await a.reader('28'); // late callback from a different community
   assert.equal(a.shown.length, 0);
-  await a.reader();
+  await a.reader('15');
   assert.equal(a.shown.length, 1);
   a.close();
-  await a.reader();
+  await a.reader('15');
   await a.ready();
   a.route('/churches');
-  await a.reader();
+  await a.reader('15');
   assert.equal(a.shown.length, 2);
   a.route('/mypage');
   assert.equal(a.shown.length, 3);

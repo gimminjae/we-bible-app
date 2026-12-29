@@ -6,6 +6,9 @@ import {
   BookOpen,
   CalendarDays,
   MessageCircle,
+  MessagesSquare,
+  HeartHandshake,
+  UsersRound,
   ChevronRight,
   Users,
   PenLine,
@@ -26,7 +29,17 @@ import {
   passageText,
 } from "@/supabase/functions/_shared/reading/plan";
 import { useMissionDay } from "./use-mission-day";
-import { useApp, Title, Bar, Empty, Avatar, Select, Photo, Toggle } from "./ui";
+import {
+  useApp,
+  Title,
+  Bar,
+  Empty,
+  Avatar,
+  Select,
+  Photo,
+  Toggle,
+  type ChurchSectionName,
+} from "./ui";
 const readable = (n: number) => n.toLocaleString("ko-KR");
 export function Progress({ row }: { row?: Stats }) {
   const n = row?.count ?? 0;
@@ -118,8 +131,30 @@ function Monthly() {
     </section>
   );
 }
+export function ChurchLinks({
+  openSection,
+  manage = false,
+}: {
+  openSection: (section: ChurchSectionName) => void;
+  manage?: boolean;
+}) {
+  return (
+    <div className="card churchLinks" role="group" aria-label="공동체 활동">
+      <button onClick={() => openSection("community")}>
+        <MessagesSquare size={19} /> 게시판
+      </button>
+      <button onClick={() => openSection("prayers")}>
+        <HeartHandshake size={19} /> 기도
+      </button>
+      <button onClick={() => openSection("members")}>
+        <UsersRound size={19} /> {manage ? "가입 관리" : "회원"}
+      </button>
+    </div>
+  );
+}
+
 export function Home() {
-  const { data: d, go } = useApp();
+  const { data: d, go, openSection } = useApp();
   const first = d.firstSheetId;
   const now = useMissionDay(d.updated);
   const readings = d.plan?.days[now] ?? [];
@@ -205,6 +240,10 @@ export function Home() {
         </div>
       </section>
       <WardrobeLink />
+      <ChurchLinks
+        openSection={openSection}
+        manage={d.me.church_role !== "member"}
+      />
       {d.year < 2027 && d.years.some((y) => y.year === 2027) && (
         <button
           className="card pad interactive mt-4 w-full between text-left gap-3"

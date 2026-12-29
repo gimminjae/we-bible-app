@@ -2796,10 +2796,71 @@ html,body {margin:0;max-width:100%;background:#f6f9f7}
 html body #root {display:block; height:auto; width:100%; overflow:visible}
 html,body {overflow:auto; height:auto; min-height:100%}
 body {overflow:visible}
-.readerBack{display:flex;align-items:center;gap:5px;min-width:0;text-align:left;color:var(--forest)}
-.readerBack span{min-width:0}
-.readerBack small{margin:0;font-size:.76rem;color:#557b70;line-height:1.3;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:35vw}
-.readerBack b{display:block;white-space:nowrap;font-size:1rem}
-@media(max-width:365px){.readerBack b{font-size:.84rem}.readerBack{gap:1px}.tools{gap:5px}.top{gap:4px}}
-@media(max-width:900px){nav{padding-bottom:8px}.selectionBar{bottom:72px}}
+.top .readerBack {
+  min-width: 0;
+  text-align: left;
+  gap: 6px;
+  min-height: 44px;
+  margin-left: -6px;
+}
+.readerBack span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.readerBack strong { flex: none; }
+.tools { flex: none; }
+.churchLinks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 16px;
+  padding: 5px 0;
+}
+.churchLinks button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-height: 46px;
+  font-size: .94rem;
+  font-weight: 650;
+  color: #284a43;
+}
+.churchLinks button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  height: 21px;
+  border-left: 1px solid var(--line);
+}
+.churchLinks button svg { color: var(--green); }
+.churchLinks button:nth-child(2) svg { color: #bd6b58; }
+.churchLinks button:nth-child(3) svg { color: #5477b7; }
+.churchLinks button:active { background: var(--pale); }
+.loading .churchLinks { width: min(92%, 420px); }
+@media (max-width: 1080px) and (min-width: 901px) {
+  .top { gap: 8px; }
+  nav { gap: 6px; }
+  nav button { font-size: .86rem; gap: 4px; }
+  .top .readerBack { font-size: .95rem; }
+  .top .readerBack strong { display: none; }
+  .tools { gap: 8px; }
+}
+@media (max-width: 900px) {
+  nav { padding-bottom: 8px; }
+  .selectionBar { bottom: 72px; }
+  .readerBack svg:nth-child(2) { width: 32px; height: 32px; }
+}
+@media (max-width: 560px) {
+  .top { gap: 6px; }
+  .top .readerBack { gap: 4px; font-size: 1rem; }
+  .top .readerBack svg:first-child { margin-right: -3px; }
+  .churchLinks button { font-size: .88rem; gap: 5px; }
+}
+@media (max-width: 380px) {
+  .top .readerBack strong { display: none; }
+  .churchLinks button { font-size: .83rem; gap: 4px; }
+  .churchLinks svg { width: 17px; }
+}
 `;
