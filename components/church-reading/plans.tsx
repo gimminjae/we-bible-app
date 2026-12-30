@@ -4,9 +4,11 @@ import { newRequestId } from "./request-id";
 import template from "./2027.json";
 import { permissions } from "@/supabase/functions/_shared/reading/access";
 import { CommentStatsLink } from "./comment-stats";
+import { PlanBuilder } from "./plan-builder";
 import { useState } from "react";
 import {
   CalendarDays,
+  CalendarPlus,
   Trash2,
   Square,
   SquareCheck,
@@ -247,12 +249,25 @@ export function Plans() {
       },
     });
   }
-  const openEditor = (date: string) =>
+  const openEditor = (date: string, automatic = false) =>
     open({
-      title: tr("계획 편집"),
+      title: automatic ? tr("계획 자동 생성") : tr("계획 편집"),
       label: tr("계획 저장"),
-      content: <PlanEditor date={date} scope={scope} />,
+      content: automatic ? (
+        (submitting) => (
+          <PlanBuilder
+            scope={scope}
+            year={year}
+            plan={plan}
+            initialDate={date}
+            submitting={submitting}
+          />
+        )
+      ) : (
+        <PlanEditor date={date} scope={scope} />
+      ),
       onSubmit: async (f) => {
+        if (!f.days) throw new Problem(400, tr("저장 전에 일정을 확인하세요."));
         const edited: PlanDays = JSON.parse(f.days);
         if (
           !f.title.trim() ||
@@ -272,6 +287,7 @@ export function Plans() {
               : f.title,
           days: edited,
         });
+        if (automatic) setMonth(monthOf(f.start));
       },
     });
   const initial =
@@ -325,6 +341,25 @@ export function Plans() {
             </Select>
           )}
         </div>
+        {can && !selecting && (
+          <button
+            className="builderLaunch"
+            aria-label={tr("계획 자동 생성")}
+            onClick={() =>
+              openEditor(
+                now.startsWith(year + "-") ? now : year + "-01-01",
+                true,
+              )
+            }
+          >
+            <CalendarPlus size={23} />
+            <span className="grow">
+              <b>{tr("계획 자동 생성")}</b>
+              <small>{tr("읽을 성경과 순서, 기간을 정해 보세요.")}</small>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        )}
         {can && year === 2027 && !dates.length && (
           <button
             className="soft mt-4"

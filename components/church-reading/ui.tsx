@@ -44,7 +44,8 @@ export type View = {
 export type Fields = Record<string, string>;
 export type ModalData = {
   title: string;
-  content: ReactNode;
+  // Multi-step forms supply their own navigation and final submit button.
+  content: ReactNode | ((submitting: boolean) => ReactNode);
   label?: string;
   danger?: boolean;
   onSubmit?: (fields: Fields) => Promise<unknown>;
@@ -200,7 +201,9 @@ export function Dialog({ config }: { config: ModalData }) {
             <X />
           </button>
         </div>
-        {config.content}
+        {typeof config.content === "function"
+          ? config.content(sending || busy)
+          : config.content}
         {config.reason && (
           <label>
             {tr("수정 사유")}
@@ -217,16 +220,18 @@ export function Dialog({ config }: { config: ModalData }) {
             {error}
           </p>
         )}
-        <button
-          className={config.danger ? "btn danger" : "btn"}
-          disabled={busy || sending}
-        >
-          {sending ? (
-            <LoaderCircle className="animate-spin" />
-          ) : (
-            config.label || tr("저장")
-          )}
-        </button>
+        {typeof config.content !== "function" && (
+          <button
+            className={config.danger ? "btn danger" : "btn"}
+            disabled={busy || sending}
+          >
+            {sending ? (
+              <LoaderCircle className="animate-spin" />
+            ) : (
+              config.label || tr("저장")
+            )}
+          </button>
+        )}
       </form>
     </dialog>
   );
