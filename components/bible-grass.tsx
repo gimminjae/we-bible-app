@@ -3,12 +3,13 @@
 import { FeatureIcon } from "@/components/ui/feature";
 import { useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from "expo-sqlite"
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, Text, View } from "react-native"
 
 import { resetAdCount } from "@/lib/navigation-ads"
 import { NativeAdModal } from "@/components/ads/native-ad-modal"
 import { useAppSettings } from "@/contexts/app-settings"
+import { groupIdOf } from "@/lib/supabase"
 import { useAuth } from "@/contexts/auth-context"
 import { useToast } from "@/contexts/toast-context"
 import { useResponsive } from "@/hooks/use-responsive"
@@ -262,12 +263,12 @@ export function BibleGrass() {
   const { currentUser, dataUserId, isConfigured, isLoadingSession, isSyncingData } = useAuth()
   const { scale, moderateScale, isTablet, dialogMaxWidth } = useResponsive()
   const [grassData, setGrassData] = useState<GrassDataMap>({})
-  const [selectedYear, setSelectedYear] = useState(() =>
+  const [requestedYear, setSelectedYear] = useState(() =>
     new Date().getFullYear(),
   )
   const [yearSelectOpen, setYearSelectOpen] = useState(false)
   const [guideOpen, setGuideOpen] = useState(false)
-  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [requestedDate, setSelectedDate] = useState<string | null>(null)
   const [grassTheme, setGrassTheme] = useState<GrassColorTheme>("green")
   const [rewardModalAction, setRewardModalAction] = useState<RewardModalAction | null>(null)
   const [rewardModalSubmitting, setRewardModalSubmitting] = useState(false)
@@ -296,7 +297,7 @@ export function BibleGrass() {
 
       try {
         const [nextGrassData, nextGrassTheme] = await Promise.all([
-          getGrassData(db),
+          getGrassData(db, !!groupIdOf(currentUser)),
           getGrassColorThemeFromDb(db),
         ])
         if (!active) return
@@ -319,21 +320,9 @@ export function BibleGrass() {
     return () => {
       active = false
     }
-  }, [currentUser, db, isAccountDataPending, isConfigured])
+  }, [currentUser, db, isAccountDataPending])
 
   useFocusEffect(load)
-
-  const grid = useMemo(() => buildGrid(selectedYear), [selectedYear])
-
-  const totalChapters = useMemo(
-    () => getChaptersByYear(grassData, grid),
-    [grid, grassData],
-  )
-
-  const { streak, includesYesterday } = useMemo(
-    () => getStreakUpToYesterday(grassData, selectedYear),
-    [grassData, selectedYear],
-  )
 
   const allYears = useMemo(() => {
     const current = new Date().getFullYear()
@@ -348,15 +337,22 @@ export function BibleGrass() {
     return result
   }, [allYears, grassData])
 
-  useEffect(() => {
-    if (selectableYears.length > 0 && !selectableYears.includes(selectedYear)) {
-      setSelectedYear(selectableYears[0])
-    }
-  }, [selectableYears, selectedYear])
+  const selectedYear = selectableYears.includes(requestedYear)
+    ? requestedYear
+    : selectableYears[0] ?? requestedYear
+  const selectedDate = requestedDate?.startsWith(selectedYear + "-") ? requestedDate : null
 
-  useEffect(() => {
-    setSelectedDate(null)
-  }, [selectedYear])
+  const grid = useMemo(() => buildGrid(selectedYear), [selectedYear])
+
+  const totalChapters = useMemo(
+    () => getChaptersByYear(grassData, grid),
+    [grid, grassData],
+  )
+
+  const { streak, includesYesterday } = useMemo(
+    () => getStreakUpToYesterday(grassData, selectedYear),
+    [grassData, selectedYear],
+  )
 
   const monthLabels = useMemo(
     () => getMonthLabels(selectedYear),
@@ -716,6 +712,7 @@ export function BibleGrass() {
               <Pressable
                 key={y}
                 onPress={() => {
+                  setSelectedDate(null)
                   setSelectedYear(y)
                   setYearSelectOpen(false)
                 }}

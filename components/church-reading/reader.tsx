@@ -15,6 +15,7 @@ import type { Bridge, OpenSection } from "./ui";
 export default function Reader(props: {
   language: AppLanguage;
   churchName: string;
+  passage: string;
   invoke: Bridge;
   pickPhoto: () => Promise<string | null>;
   onSection: OpenSection;

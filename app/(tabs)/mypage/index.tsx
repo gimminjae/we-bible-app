@@ -1,5 +1,4 @@
-import { useFocusEffect } from 'expo-router';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -71,7 +70,7 @@ export default function MyPageScreen() {
     return () => {
       active = false;
     };
-  }, [currentUser, currentYear, db, isAccountDataPending, isConfigured]);
+  }, [currentYear, db, isAccountDataPending]);
 
   useFocusEffect(loadThemeVerse);
 
@@ -166,14 +165,6 @@ export default function MyPageScreen() {
             'calendar-outline',
             'bible',
             () => router.push('/(tabs)/mypage/plans'),
-          )}
-
-          {renderMenuCard(
-            'churches',
-            t('church.title'),
-            'people-outline',
-            'community',
-            () => router.push('/churches' as never),
           )}
         </View>
       </ScrollView>

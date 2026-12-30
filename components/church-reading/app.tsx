@@ -20,7 +20,11 @@ import {
   CheckCircle2,
   RotateCw,
 } from "lucide-react";
-import type { Dashboard } from "@/supabase/functions/_shared/reading/common";
+import {
+  books,
+  currentYear,
+  type Dashboard,
+} from "@/supabase/functions/_shared/reading/common";
 import {
   request,
   type Bridge,
@@ -56,6 +60,7 @@ const menu = [
 type Props = {
   doc: Document;
   churchName: string;
+  passage: string;
   invoke: Bridge;
   pickPhoto: () => Promise<string | null>;
   onSection: OpenSection;
@@ -67,6 +72,7 @@ type Props = {
 export default function ReadingApp({
   doc,
   churchName,
+  passage,
   invoke,
   pickPhoto,
   onSection,
@@ -234,6 +240,7 @@ export default function ReadingApp({
       cache.clear();
     };
   }, [refresh, cache]);
+  const lastPassage = useRef("");
   const lastBack = useRef(back),
     lastResume = useRef(resume);
   useEffect(() => {
@@ -241,10 +248,44 @@ export default function ReadingApp({
       lastBack.current = back;
       previous();
     }
+    // A deep link may highlight a chapter, never mutate a sheet. Use the
+    // draft guard even when returning from another tab or a cold start.
+    if (
+      data &&
+      !pending &&
+      !busy &&
+      !modal &&
+      passage &&
+      lastPassage.current !== passage
+    ) {
+      lastPassage.current = passage;
+      const [book, chapter] = passage.split("-").map(Number);
+      if (
+        Number.isInteger(book) &&
+        Number.isInteger(chapter) &&
+        books[book - 1] &&
+        chapter >= 1 &&
+        chapter <= books[book - 1].size
+      ) {
+        lastResume.current = resume;
+        guard(() =>
+          move({
+            path: "/reading",
+            year: currentYear(),
+            book,
+            focusChapter: chapter,
+            passage,
+          }),
+        );
+        return;
+      }
+    }
     if (lastResume.current !== resume) {
       lastResume.current = resume;
       cache.invalidate();
-      if (!lock.current && !draftRef.current && !modal)
+      // On tab focus the native resume counter can arrive one render after
+      // the passage. Do not replace that in-flight request with the old home.
+      if (!pending && !lock.current && !draftRef.current && !modal)
         void refresh(view, true);
     }
   });
@@ -316,7 +357,7 @@ export default function ReadingApp({
               {tr("다시 시도")}
             </button>
             <button className="link" onClick={() => void onExit()}>
-              {tr("공동체 목록으로")}
+              {tr.en ? "Settings" : "설정"}
             </button>
           </>
         ) : (
@@ -351,7 +392,8 @@ export default function ReadingApp({
         save,
         run,
         exit,
-        openSection: (section) => guard(() => void onSection(section)),
+        openSection: (section, target) =>
+          guard(() => void onSection(section, target)),
         doc,
         pickPhoto,
       }}
@@ -361,11 +403,19 @@ export default function ReadingApp({
           <button
             className="brand readerBack"
             aria-label={
-              view.path === "/" ? tr("공동체 목록으로") : tr("이전 화면")
+              view.path === "/"
+                ? tr.en
+                  ? "Settings"
+                  : "설정"
+                : tr("이전 화면")
             }
             onClick={previous}
           >
-            <ChevronLeft size={19} />
+            {view.path === "/" ? (
+              <Settings2 size={19} />
+            ) : (
+              <ChevronLeft size={19} />
+            )}
             <svg aria-hidden="true" viewBox="0 0 48 48" width="36" height="36">
               <rect width="48" height="48" rx="14" fill="#0f766e" />
               <path

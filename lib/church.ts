@@ -1,7 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 
 import {
-  BIBLE_BOOKS,
   calcCurrentReadCount,
   calcGoalPercent,
   calcReadCountPerDay,
@@ -17,7 +16,7 @@ import {
 } from "@/lib/plan";
 import { formatDateTime } from "@/lib/date";
 import { createSupabaseClient } from "@/lib/supabase-client";
-import { getUserDisplayName } from "@/lib/supabase";
+import { getUserDisplayName, groupIdOf } from "@/lib/supabase";
 
 export type ChurchRole = "super_admin" | "deputy_admin" | "member";
 export type ChurchJoinRequestStatus = "pending" | "approved" | "rejected" | "cancelled";
@@ -601,7 +600,7 @@ export async function syncUserProfileFromAuthUser(user: User) {
     {
       user_id: user.id,
       display_name: displayName,
-      email: user.email ?? null,
+      email: groupIdOf(user) ? null : user.email ?? null,
       avatar_url: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
       updated_at: new Date().toISOString(),
     },
@@ -658,9 +657,9 @@ export async function updateMyEmailVisibility(user: User, showEmail: boolean) {
     {
       user_id: user.id,
       display_name: displayName,
-      email: user.email ?? null,
+      email: groupIdOf(user) ? null : user.email ?? null,
       avatar_url: typeof user.user_metadata?.avatar_url === "string" ? user.user_metadata.avatar_url : null,
-      show_email: showEmail,
+      show_email: groupIdOf(user) ? false : showEmail,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "user_id" },

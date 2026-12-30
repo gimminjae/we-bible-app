@@ -63,7 +63,9 @@ export async function handle(req: Request) {
       "한 번에 저장할 내용이 너무 많습니다.",
       413,
     );
-    return Response.json(await runReading(data.user.id, JSON.parse(raw)), {
+    const payload = requestSchema.parse(JSON.parse(raw));
+    check(data.user.app_metadata.wb_group_id === payload.church);
+    return Response.json(await runReading(data.user.id, payload), {
       headers,
     });
   } catch (e) {

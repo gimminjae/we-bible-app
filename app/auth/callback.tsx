@@ -59,7 +59,7 @@ export default function AuthCallbackScreen() {
 
     const completeAuth = async () => {
       if (!isSupabaseConfigured()) {
-        if (active) router.replace('/(tabs)/settings');
+        if (active) router.replace('/');
         return;
       }
 
@@ -78,7 +78,7 @@ export default function AuthCallbackScreen() {
         // Ignore and let the auth context surface any error state.
       } finally {
         if (active) {
-          router.replace('/(tabs)/settings');
+          router.replace('/');
         }
       }
     };

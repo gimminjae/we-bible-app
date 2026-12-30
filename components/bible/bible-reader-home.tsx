@@ -22,11 +22,14 @@ import {
 } from '@/utils/bible-storage';
 import { syncGrassFromPlanSave } from '@/utils/grass-db';
 import {
+  BIBLE_BOOKS,
   getActivePlansForBookChapter,
   incrementPlanBookChapterReadCount,
   type PlanChapterSelectionItem,
 } from '@/utils/plan-db';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
+import { groupIdOf } from '@/lib/supabase';
+import { useCopy } from '@/utils/use-copy';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -48,6 +51,9 @@ export function BibleReaderHome() {
   const { showToast } = useToast();
   const { currentUser, dataUserId, isConfigured, isLoadingSession, isSyncingData } = useAuth();
   const { scale, moderateScale, isTablet, readingMaxWidth } = useResponsive();
+  const router = useRouter();
+  const group = groupIdOf(currentUser);
+  const { en } = useCopy();
   const actionCircleSize = isTablet ? 44 : scale(48);
   const floatingBottom = isTablet ? scale(20) : scale(24);
   const floatingGap = isTablet ? scale(10) : scale(12);
@@ -64,13 +70,16 @@ export function BibleReaderHome() {
 
   useFocusEffect(
     useCallback(() => {
+      if (!bible.isInitialLocationReady) return;
+      let active = true;
       getPendingBibleNavigation(db).then((nav) => {
-        if (nav) {
+        if (active && nav) {
           goToBookChapter(nav.bookCode, nav.chapter);
           clearPendingBibleNavigation(db);
         }
       });
-    }, [db, goToBookChapter])
+      return () => { active = false; };
+    }, [db, goToBookChapter, bible.isInitialLocationReady])
   );
 
   const [navVisible, setNavVisible] = useState(true);
@@ -96,10 +105,10 @@ export function BibleReaderHome() {
   const copyButtonVisible = bible.selectedVerseNumbers.length > 0;
   const copyButtonOpacity = useSharedValue(copyButtonVisible ? 1 : 0);
   const syncCopyButtonOpacityToVisible = useCallback(() => {
-    copyButtonOpacity.value = withTiming(
+    copyButtonOpacity.set(withTiming(
       copyButtonVisible ? 1 : 0,
       { duration: COPY_BUTTON_FADE_DURATION }
-    );
+    ));
   }, [copyButtonVisible, copyButtonOpacity]);
 
   useEffect(scheduleNavHideOnMount, [scheduleNavHideOnMount]);
@@ -136,7 +145,7 @@ export function BibleReaderHome() {
     } finally {
       setIsLoadingPlanCandidates(false);
     }
-  }, [bible.bookCode, bible.chapter, currentUser, db, isConfigured, showToast, t]);
+  }, [bible.bookCode, bible.chapter, db, showToast, t]);
 
   const handleOpenPlanCheckSheet = useCallback(() => {
     if (isPlanDataPending) {
@@ -144,10 +153,17 @@ export function BibleReaderHome() {
       return;
     }
 
+    if (group) {
+      const book = BIBLE_BOOKS.find(item => item.bookCode === bible.bookCode);
+      if (!book || !bible.isInitialLocationReady) return;
+      const passage = [book.bookSeq, bible.chapter, Date.now()].join('-');
+      router.navigate(('/churches/' + group + '?passage=' + passage) as never);
+      return;
+    }
     setSelectedPlanIds([]);
     setIsPlanCheckSheetVisible(true);
     void loadPlanCandidates();
-  }, [isPlanDataPending, loadPlanCandidates, showToast, t]);
+  }, [bible.bookCode, bible.chapter, bible.isInitialLocationReady, group, isPlanDataPending, loadPlanCandidates, router, showToast, t]);
 
   const handleClosePlanCheckSheet = useCallback(() => {
     if (isSavingPlanChecks) return;
@@ -250,7 +266,10 @@ export function BibleReaderHome() {
               <View className="rounded-3xl border border-primary-100 bg-white p-5 dark:border-primary-900/50 dark:bg-gray-900">
                 <View className="mb-3"><FeatureIcon name="checkmark-done-outline" /></View>
                 <Text className="text-sm leading-6 text-gray-500 dark:text-gray-400">
-                  {t('bibleReader.planCheckDescription').replace(
+                  {group ? (en
+                    ? 'Open this chapter on your group sheet. Tap the number, then save your changes together.'
+                    : '단체 읽기표에서 이 장을 찾아드려요. 장 번호를 누르고 변경 내용을 한 번에 저장하세요.'
+                  ) : t('bibleReader.planCheckDescription').replace(
                     '{chapter}',
                     t('themeVerse.selectedBookChapter')
                       .replace('{book}', bible.bookName)
@@ -266,7 +285,7 @@ export function BibleReaderHome() {
                     style={{ fontSize: moderateScale(15) }}
                     className="font-semibold text-white dark:text-gray-900"
                   >
-                    {t('bibleReader.planCheckButton')}
+                    {group ? (en ? 'Open group reading sheet' : '단체 읽기표 열기') : t('bibleReader.planCheckButton')}
                   </ButtonText>
                 </Button>
               </View>

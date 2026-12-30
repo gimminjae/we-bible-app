@@ -3,6 +3,9 @@ import React from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAuth } from '@/contexts/auth-context';
+import { groupIdOf } from '@/lib/supabase';
+import { useCopy } from '@/utils/use-copy';
 import { HapticTab } from '@/components/haptic-tab';
 import { AppIcon, type AppIconName } from '@/components/ui/feature';
 import { appColors, featureColors, type FeatureTone } from '@/constants/app-design';
@@ -36,13 +39,16 @@ export default function TabLayout() {
   const { t } = useI18n();
   const { moderateScale, isTablet } = useResponsive();
   const insets = useSafeAreaInsets();
+  const group = groupIdOf(useAuth().currentUser);
+  const {en} = useCopy();
   const pathname = usePathname();
   // Inside a community, the community menu or the current section owns navigation.
-  const inChurch = /^\/churches\/\d+(?:\/(?:community|members|prayers|metadata-fields)(?:\/.*)?)?\/?$/.test(pathname);
+  const inChurch = /^\/churches\/\d+(?:\/(?:accounts|community|members|prayers|metadata-fields)(?:\/.*)?)?\/?$/.test(pathname);
   const iconSize = isTablet ? moderateScale(22, 0.3) : 24;
 
   return (
     <Tabs
+      backBehavior="history"
       screenOptions={{
         tabBarActiveTintColor: featureColors.bible[theme].ink,
         tabBarInactiveTintColor: appColors[theme].muted,
@@ -66,16 +72,26 @@ export default function TabLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: t('tabs.bible'),
-          tabBarIcon: ({ focused }) => <TabIcon size={iconSize} name={focused ? 'book' : 'book-outline'} tone="bible" focused={focused} />,
+          title: en ? 'Home' : '홈',
+          href: group ? null : '/',
+          tabBarIcon: ({ focused }) => <TabIcon size={iconSize} name={focused ? 'home' : 'home-outline'} tone="bible" focused={focused} />,
         }}
       />
+      <Tabs.Protected guard={!!group}>
+        <Tabs.Screen
+          name="churches"
+          options={{
+            title: en ? 'Home' : '홈',
+            href: ('/churches/' + group) as never,
+            tabBarIcon: ({ focused }) => <TabIcon size={iconSize} name={focused ? 'home' : 'home-outline'} tone="community" focused={focused} />,
+          }}
+        />
+      </Tabs.Protected>
       <Tabs.Screen
-        name="churches"
+        name="bible"
         options={{
-          title: t('tabs.church'),
-          tabBarActiveTintColor: featureColors.community[theme].ink,
-          tabBarIcon: ({ focused }) => <TabIcon size={iconSize} name={focused ? 'people' : 'people-outline'} tone="community" focused={focused} />,
+          title: t('tabs.bible'),
+          tabBarIcon: ({ focused }) => <TabIcon size={iconSize} name={focused ? 'book' : 'book-outline'} tone="bible" focused={focused} />,
         }}
       />
       <Tabs.Screen

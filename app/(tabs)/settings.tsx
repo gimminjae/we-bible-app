@@ -18,9 +18,6 @@ import { AdNativeCard } from '@/components/ads/ad-native-card';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
 import { Button, ButtonText } from '@/components/ui/button';
 import { IconSymbol } from '@/components/ui/icon-symbol';
-import { AppleIcon } from '@/components/ui/icons/AppleIcon';
-import { GoogleIcon } from '@/components/ui/icons/GoogleIcon';
-import { KakaoIcon } from '@/components/ui/icons/KakaoIcon';
 import { ScreenHeader } from '@/components/ui/screen-header';
 import { SelectionSheet } from '@/components/ui/selection-sheet';
 import { useAppSettings } from '@/contexts/app-settings';
@@ -33,10 +30,9 @@ import { padNumber } from '@/lib/date';
 import { requestLocalNotificationPermissions } from '@/lib/theme-verse-notifications';
 import {
   getUserAccountLabel,
+  groupIdOf,
   getUserDisplayName,
   getUserProvider,
-  isAppleOAuthConfigured,
-  type SocialProvider,
 } from '@/lib/supabase';
 import {
   THEME_VERSE_NOTIFICATION_WEEKDAYS,
@@ -58,14 +54,6 @@ const THEME_VERSE_NOTIFICATION_WEEKDAY_LABELS = {
 
 function isValidDisplayName(displayName: string) {
   return /^[A-Za-z0-9가-힣._-]{2,20}$/.test(displayName.trim());
-}
-
-function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isValidPassword(password: string) {
-  return /^(?=.*[A-Za-z])(?=.*\d)(?=.*[^A-Za-z\d]).{6,}$/.test(password);
 }
 
 function getDeleteAccountErrorMessage(error: unknown, translate: (key: string) => string) {
@@ -104,10 +92,7 @@ export default function SettingsScreen() {
     isLoadingSession,
     isSyncingData,
     lastError,
-    signIn,
     signOut,
-    signUp,
-    signInWithOAuth,
     deleteAccount,
     clearLastError,
   } = useAuth();
@@ -116,10 +101,6 @@ export default function SettingsScreen() {
   const [languageSheetVisible, setLanguageSheetVisible] = useState(false);
   const [displayNameSheetVisible, setDisplayNameSheetVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSignUpMode, setIsSignUpMode] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [showEmailInProfile, setShowEmailInProfile] = useState(false);
@@ -191,89 +172,6 @@ export default function SettingsScreen() {
   const handleToggleTheme = useCallback(() => {
     setTheme(theme === 'light' ? 'dark' : 'light');
   }, [setTheme, theme]);
-
-  const handleEmailAuth = useCallback(async () => {
-    if (!isConfigured) return;
-
-    if (!email.trim()) {
-      showToast(t('settings.requiredEmail'));
-      return;
-    }
-
-    if (!isValidEmail(email.trim())) {
-      showToast(t('settings.invalidEmail'));
-      return;
-    }
-
-    if (!password) {
-      showToast(t('settings.requiredPassword'));
-      return;
-    }
-
-    if (!isValidPassword(password)) {
-      showToast(t('settings.invalidPasswordRule'));
-      return;
-    }
-
-    if (isSignUpMode) {
-      if (!confirmPassword) {
-        showToast(t('settings.requiredConfirmPassword'));
-        return;
-      }
-
-      if (password !== confirmPassword) {
-        showToast(t('settings.passwordMismatch'));
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    try {
-      if (isSignUpMode) {
-        const result = await signUp(email.trim(), password);
-        if (result.requiresEmailVerification) {
-          showToast(t('settings.emailVerifyHint'));
-        }
-      } else {
-        await signIn(email.trim(), password);
-      }
-    } catch {
-      showToast(isSignUpMode ? t('settings.signUpFailed') : t('settings.loginFailed'));
-    } finally {
-      setIsSubmitting(false);
-    }
-  }, [
-    confirmPassword,
-    email,
-    isConfigured,
-    isSignUpMode,
-    password,
-    showToast,
-    signIn,
-    signUp,
-    t,
-  ]);
-
-  const handleSocialLogin = useCallback(
-    async (provider: SocialProvider) => {
-      if (!isConfigured) return;
-      setIsSubmitting(true);
-      try {
-        await signInWithOAuth(provider);
-      } catch {
-        showToast(
-          provider === 'google'
-            ? t('settings.googleLoginFailed')
-            : provider === 'kakao'
-              ? t('settings.kakaoLoginFailed')
-              : t('settings.appleLoginFailed'),
-        );
-      } finally {
-        setIsSubmitting(false);
-      }
-    },
-    [isConfigured, showToast, signInWithOAuth, t],
-  );
 
   const handleLogout = useCallback(() => {
     if (!isConfigured) return;
@@ -440,9 +338,6 @@ export default function SettingsScreen() {
     () => myChurches.filter((church) => church.myRole === 'super_admin'),
     [myChurches],
   );
-  const shouldShowAppleLogin = Platform.OS === 'ios' || isAppleOAuthConfigured();
-  const socialLoginIconColor = theme === 'light' ? '#111827' : '#ffffff';
-
   const userLabel =
     getUserAccountLabel(currentUser) ??
     (getUserProvider(currentUser) === 'google'
@@ -649,7 +544,12 @@ export default function SettingsScreen() {
             <Text className="text-sm text-gray-500 dark:text-gray-400">{t('settings.authChecking')}</Text>
           ) : currentUser ? (
             <>
-              <Text className="text-sm text-gray-500 dark:text-gray-400">{userLabel}</Text>
+              <Text className="mb-1 font-semibold text-gray-900 dark:text-white">
+                {groupIdOf(currentUser)
+                  ? (appLanguage === 'en' ? 'Group member' : '단체 회원')
+                  : (appLanguage === 'en' ? 'Personal account' : '개인 회원')}
+              </Text>
+              <Text selectable className="text-sm text-gray-500 dark:text-gray-400">{userLabel}</Text>
 
               <View className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-800 dark:bg-gray-950">
                 <Text className="text-sm font-medium text-gray-500 dark:text-gray-400">
@@ -674,38 +574,40 @@ export default function SettingsScreen() {
                 </View>
               </View>
 
-              <View className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-800 dark:bg-gray-950">
-                <Text className="text-sm font-medium text-gray-500 dark:text-gray-400">
-                  {t('settings.emailVisibility')}
-                </Text>
-                <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                  {t('settings.emailVisibilityDescription')}
-                </Text>
-                <View className="mt-3 flex-row items-center justify-between gap-3">
-                  <View className="flex-1">
-                    <Text className="text-base text-gray-900 dark:text-white">
-                      {currentUser.email ?? t('settings.emailVisibilityUnavailable')}
-                    </Text>
-                    <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                      {showEmailInProfile ? t('settings.emailVisible') : t('settings.emailHidden')}
-                    </Text>
+              {!groupIdOf(currentUser) && (
+                <View className="mt-4 rounded-2xl border border-gray-200 bg-gray-50 px-4 py-4 dark:border-gray-800 dark:bg-gray-950">
+                  <Text className="text-sm font-medium text-gray-500 dark:text-gray-400">
+                    {t('settings.emailVisibility')}
+                  </Text>
+                  <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    {t('settings.emailVisibilityDescription')}
+                  </Text>
+                  <View className="mt-3 flex-row items-center justify-between gap-3">
+                    <View className="flex-1">
+                      <Text className="text-base text-gray-900 dark:text-white">
+                        {currentUser.email ?? t('settings.emailVisibilityUnavailable')}
+                      </Text>
+                      <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                        {showEmailInProfile ? t('settings.emailVisible') : t('settings.emailHidden')}
+                      </Text>
+                    </View>
+                    <Button
+                      onPress={() => void handleEmailVisibilityToggle()}
+                      disabled={isUpdatingEmailVisibility || !currentUser.email}
+                      className={`h-auto rounded-2xl px-4 py-3 ${
+                        isUpdatingEmailVisibility || !currentUser.email
+                          ? 'bg-gray-300 dark:bg-gray-700'
+                          : 'bg-primary-500'
+                      }`}
+                    >
+                      <ButtonText className="font-semibold text-white dark:text-gray-900">
+                        {showEmailInProfile ? t('settings.hideEmail') : t('settings.showEmail')}
+                      </ButtonText>
+                    </Button>
                   </View>
-                  <Button
-                    onPress={() => void handleEmailVisibilityToggle()}
-                    disabled={isUpdatingEmailVisibility || !currentUser.email}
-                    className={`h-auto rounded-2xl px-4 py-3 ${
-                      isUpdatingEmailVisibility || !currentUser.email
-                        ? 'bg-gray-300 dark:bg-gray-700'
-                        : 'bg-primary-500'
-                    }`}
-                  >
-                    <ButtonText className="font-semibold text-white dark:text-gray-900">
-                      {showEmailInProfile ? t('settings.hideEmail') : t('settings.showEmail')}
-                    </ButtonText>
-                  </Button>
                 </View>
-              </View>
 
+              )}
               <Button
                 onPress={handleLogout}
                 disabled={isSubmitting}
@@ -716,114 +618,7 @@ export default function SettingsScreen() {
                 <ButtonText className="font-semibold text-gray-900 dark:text-white">{t('settings.logout')}</ButtonText>
               </Button>
             </>
-          ) : (
-            <>
-              <Text className="mb-4 text-sm text-gray-500 dark:text-gray-400">
-                {t('settings.accountGuestSyncHint')}
-              </Text>
-
-              <TextInput
-                value={email}
-                onChangeText={setEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                placeholder={t('settings.email')}
-                placeholderTextColor="#9ca3af"
-                className="mb-3 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-base text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-white"
-              />
-
-              <TextInput
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-                placeholder={t('settings.password')}
-                placeholderTextColor="#9ca3af"
-                className="mb-3 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-base text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-white"
-              />
-
-              {isSignUpMode ? (
-                <TextInput
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
-                  secureTextEntry
-                  placeholder={t('settings.confirmPassword')}
-                  placeholderTextColor="#9ca3af"
-                  className="mb-3 rounded-2xl border border-gray-200 bg-white px-4 py-4 text-base text-gray-900 dark:border-gray-800 dark:bg-gray-950 dark:text-white"
-                />
-              ) : null}
-
-              <Button
-                onPress={() => void handleEmailAuth()}
-                disabled={isSubmitting}
-                className={`h-auto rounded-2xl px-4 py-4 ${
-                  isSubmitting ? 'bg-gray-300 dark:bg-gray-700' : 'bg-primary-500'
-                }`}
-              >
-                <ButtonText className="font-semibold text-white dark:text-gray-900">
-                  {isSignUpMode ? t('settings.signUp') : t('settings.signIn')}
-                </ButtonText>
-              </Button>
-
-              <Button
-                onPress={() => setIsSignUpMode((previous) => !previous)}
-                disabled={isSubmitting}
-                action="secondary"
-                variant="outline"
-                className="mt-3 h-auto rounded-2xl border-gray-200 px-4 py-4 dark:border-gray-800"
-              >
-                <ButtonText className="font-semibold text-gray-900 dark:text-white">
-                  {isSignUpMode ? t('settings.switchToSignIn') : t('settings.switchToSignUp')}
-                </ButtonText>
-              </Button>
-
-              <View className="mt-3 flex-row gap-3">
-                <Pressable
-                  onPress={() => void handleSocialLogin('google')}
-                  disabled={isSubmitting}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('settings.googleLogin')}
-                  className={`flex-1 items-center justify-center rounded-2xl border px-4 py-4 ${
-                    isSubmitting
-                      ? 'border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-900'
-                      : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950'
-                  }`}
-                  style={{ minHeight: scale(56) }}
-                >
-                  <GoogleIcon color={socialLoginIconColor} />
-                </Pressable>
-                <Pressable
-                  onPress={() => void handleSocialLogin('kakao')}
-                  disabled={isSubmitting}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('settings.kakaoLogin')}
-                  className={`flex-1 items-center justify-center rounded-2xl border px-4 py-4 ${
-                    isSubmitting
-                      ? 'border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-900'
-                      : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950'
-                  }`}
-                  style={{ minHeight: scale(56) }}
-                >
-                  <KakaoIcon color={socialLoginIconColor} />
-                </Pressable>
-                {shouldShowAppleLogin ? (
-                  <Pressable
-                    onPress={() => void handleSocialLogin('apple')}
-                    disabled={isSubmitting}
-                    accessibilityRole="button"
-                    accessibilityLabel={t('settings.appleLogin')}
-                    className={`flex-1 items-center justify-center rounded-2xl border px-4 py-4 ${
-                      isSubmitting
-                        ? 'border-gray-200 bg-gray-100 dark:border-gray-800 dark:bg-gray-900'
-                        : 'border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950'
-                    }`}
-                    style={{ minHeight: scale(56) }}
-                  >
-                    <AppleIcon color={socialLoginIconColor} />
-                  </Pressable>
-                ) : null}
-              </View>
-            </>
-          )}
+          ) : null}
 
         </View>
 

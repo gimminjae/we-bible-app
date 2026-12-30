@@ -12,7 +12,14 @@ import {
 } from "react-native";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import type { ChurchSectionName } from "@/components/church-reading/ui";
+import { useSQLiteContext } from "expo-sqlite";
+import { setPendingBibleNavigation } from "@/utils/bible-storage";
+import { BIBLE_BOOKS } from "@/utils/plan-db";
+import { groupIdOf } from "@/lib/supabase";
+import type {
+  ChurchSectionName,
+  BibleTarget,
+} from "@/components/church-reading/ui";
 import Reader from "@/components/church-reading/reader";
 import { recordReadingPage } from "@/lib/navigation-ads";
 import { useAuth } from "@/contexts/auth-context";
@@ -60,10 +67,14 @@ async function pickPhoto(): Promise<string | null> {
 }
 export default function ChurchHome() {
   const tr = useCopy();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, passage } = useLocalSearchParams<{
+    id: string;
+    passage?: string;
+  }>();
   const { dataUserId, currentUser } = useAuth();
   // The list already contains this membership. Do not fetch every prayer,
   // member and legacy plan before opening the home screen.
+  const db = useSQLiteContext();
   const { churches, isFetching, error, refetch } = useMyChurches();
   const church = churches.find((item) => item.id === id);
   const refocused = useRef(false);
@@ -71,16 +82,44 @@ export default function ChurchHome() {
     [resume, setResume] = useState(0);
   const router = useRouter();
   const exit = useCallback(async () => {
-    router.dismissTo("/churches" as never);
+    router.navigate("/settings");
   }, [router]);
-  const active = !!church && !!currentUser && dataUserId === currentUser.id;
+  const active =
+    groupIdOf(currentUser) === id &&
+    !!church &&
+    !!currentUser &&
+    dataUserId === currentUser.id;
   const openSection = useCallback(
-    async (section: ChurchSectionName) => {
-      if (!active || !["community", "prayers", "members"].includes(section))
-        return;
-      router.push(`/churches/${id}/${section}` as never);
+    async (section: ChurchSectionName, target?: BibleTarget) => {
+      if (!active) return;
+      if (section === "bible") {
+        if (target) {
+          const book = BIBLE_BOOKS[target.book - 1];
+          if (
+            !book ||
+            !Number.isInteger(target.chapter) ||
+            target.chapter < 1 ||
+            target.chapter > book.maxChapter
+          )
+            return;
+          await setPendingBibleNavigation(db, {
+            bookCode: book.bookCode,
+            chapter: target.chapter,
+          });
+        }
+        router.navigate("/bible");
+      } else if (section === "mypage") {
+        router.navigate("/mypage");
+      } else if (["theme-verse", "favorites", "grass"].includes(section)) {
+        router.push(("/mypage/" + section) as never);
+      } else if (
+        ["community", "prayers", "members"].includes(section) ||
+        (section === "accounts" && church?.myRole === "super_admin")
+      ) {
+        router.push(("/churches/" + id + "/" + section) as never);
+      }
     },
-    [active, id, router],
+    [active, church?.myRole, db, id, router],
   );
   const recordPage = useCallback(() => recordReadingPage(id), [id]);
   useFocusEffect(
@@ -106,9 +145,15 @@ export default function ChurchHome() {
       const client = createSupabaseClient();
       const session = (await client.auth.getSession()).data.session;
       if (!active || !session || session.user.id !== dataUserId)
-        return JSON.stringify({ status: 401, error: tr("로그인이 필요합니다.") });
+        return JSON.stringify({
+          status: 401,
+          error: tr("로그인이 필요합니다."),
+        });
       const result = await client.functions.invoke("church-reading", {
-        headers: { "Accept-Language": tr.language, Authorization: "Bearer " + session.access_token },
+        headers: {
+          "Accept-Language": tr.language,
+          Authorization: "Bearer " + session.access_token,
+        },
         body: {
           church: id,
           endpoint,
@@ -121,8 +166,12 @@ export default function ChurchHome() {
         return JSON.stringify({
           status: response?.status ?? 503,
           error:
-            (typeof detail?.error === "string" ? tr.system(detail.error) : null) ??
-            tr("공동체 성경읽기에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요."),
+            (typeof detail?.error === "string"
+              ? tr.system(detail.error)
+              : null) ??
+            tr(
+              "공동체 성경읽기에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.",
+            ),
         });
       }
       return JSON.stringify({ status: 200, data: result.data });
@@ -136,6 +185,7 @@ export default function ChurchHome() {
           <Reader
             key={id + ":" + dataUserId}
             churchName={church.name}
+            passage={typeof passage === "string" ? passage : ""}
             language={tr.language}
             onSection={openSection}
             invoke={invoke}
@@ -166,7 +216,9 @@ export default function ChurchHome() {
             </Pressable>
           )}
           <Pressable onPress={exit} accessibilityRole="button">
-            <Text style={{ color: "#0e756a" }}>{tr("공동체 목록으로")}</Text>
+            <Text style={{ color: "#0e756a" }}>
+              {tr.en ? "Settings" : "설정"}
+            </Text>
           </Pressable>
         </View>
       )}

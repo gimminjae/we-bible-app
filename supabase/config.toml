@@ -12,3 +12,8 @@ import_map = "./functions/deno.json"
 # The handler verifies the bearer token via Auth.getUser before any DB access.
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.group-account]
+# Sign-in is public. Management requests verify their bearer token in the handler.
+verify_jwt = false
+import_map = "./functions/deno.json"

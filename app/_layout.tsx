@@ -11,7 +11,7 @@ import { GluestackUIProvider } from '@/components/ui/gluestack-ui-provider';
 import { ThemeVerseNotificationSync } from '@/components/theme-verse-notification-sync';
 import { AppSettingsProvider, useAppSettings } from '@/contexts/app-settings';
 import { appColors, featureColors } from '@/constants/app-design';
-import { AuthProvider } from '@/contexts/auth-context';
+import { AuthProvider, useAuth } from '@/contexts/auth-context';
 import { ToastProvider } from '@/contexts/toast-context';
 import '@/global.css';
 import { dismissNavigationAd, recordRoute, startNavigationAds } from '@/lib/navigation-ads';
@@ -40,6 +40,8 @@ function NavigationAdHost() {
 function RootLayoutContent() {
   const { t } = useI18n();
   const { theme } = useAppSettings();
+  const { currentUser, dataUserId } = useAuth();
+  const ready = !!currentUser && currentUser.id === dataUserId;
   const navigationTheme = {
     ...(theme === 'dark' ? DarkTheme : DefaultTheme),
     colors: {
@@ -57,13 +59,18 @@ function RootLayoutContent() {
       <ThemeProvider value={navigationTheme}>
         <ToastProvider>
           <Stack>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Protected guard={!ready}>
+              <Stack.Screen name="login" options={{ headerShown: false }} />
+            </Stack.Protected>
+            <Stack.Protected guard={ready}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="church-reading" options={{ headerShown: false, gestureEnabled: false }} />
+              <Stack.Screen name="native-reader" options={{ headerShown: false, title: t('common.readerTitle') }} />
+              <Stack.Screen name="modal" options={{ presentation: 'modal', title: t('common.modalTitle') }} />
+            </Stack.Protected>
             <Stack.Screen name="auth/callback" options={{ headerShown: false }} />
-            <Stack.Screen name="church-reading" options={{ headerShown: false, gestureEnabled: false }} />
-            <Stack.Screen name="native-reader" options={{ headerShown: false, title: t('common.readerTitle') }} />
-            <Stack.Screen name="modal" options={{ presentation: 'modal', title: t('common.modalTitle') }} />
           </Stack>
-          <NavigationAdHost />
+          {ready && <NavigationAdHost />}
         </ToastProvider>
         <StatusBar style={theme === 'dark' ? 'light' : 'dark'} />
       </ThemeProvider>

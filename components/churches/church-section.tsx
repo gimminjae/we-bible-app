@@ -42,7 +42,7 @@ import { useI18n } from '@/utils/i18n';
 type Section = 'members' | 'prayers';
 type PickerState =
   | {
-      kind: 'request' | 'memberTeam' | 'leader' | 'memberAction' | 'churchAction';
+      kind: 'memberTeam' | 'leader' | 'memberAction' | 'churchAction';
       key: string;
       title: string;
       options: SelectionOption[];
@@ -172,14 +172,11 @@ export function ChurchSection({ section }: { section: Section }) {
   const { dataUserId } = useAuth();
   const { churchDetail, isLoading, error } = useChurchDetail(churchId);
   const {
-    approveJoinRequest,
-    rejectJoinRequest,
     updateMemberRole,
     transferSuperAdmin,
     updateMemberTeam,
     updateTeamLeader,
     removeMember,
-    leaveChurch,
     deleteChurch,
     updateChurchInfo,
     updateChurchImage,
@@ -197,7 +194,6 @@ export function ChurchSection({ section }: { section: Section }) {
     metadataDefinitions.data?.fields.some(field => field.editPolicy === 'all_members') ?? false;
   const [creatingTeamName, setCreatingTeamName] = useState('');
   const [processingKey, setProcessingKey] = useState<string | null>(null);
-  const [selectedRequestTeamIds, setSelectedRequestTeamIds] = useState<Record<string, string>>({});
   const [selectedTeamLeaderIds, setSelectedTeamLeaderIds] = useState<Record<string, string>>({});
   const [expandedPrayerId, setExpandedPrayerId] = useState<string | null>(null);
   const [selectedPrayer, setSelectedPrayer] = useState<ChurchPrayer | null>(null);
@@ -322,10 +318,6 @@ export function ChurchSection({ section }: { section: Section }) {
 
   const handlePickerSelect = (value: string) => {
     if (!pickerState) return;
-    if (pickerState.kind === 'request') {
-      setSelectedRequestTeamIds((previous) => ({ ...previous, [pickerState.key]: value }));
-      return;
-    }
     if (pickerState.kind === 'memberTeam') {
       const member = churchDetail.members.find((item) => item.userId === pickerState.key);
       if (!member) return;
@@ -446,19 +438,6 @@ export function ChurchSection({ section }: { section: Section }) {
       return;
     }
     setSelectedTeamLeaderIds((previous) => ({ ...previous, [pickerState.key]: value }));
-  };
-
-  const openRequestTeamPicker = (requestId: string) => {
-    setPickerState({
-      kind: 'request',
-      key: requestId,
-      title: t('church.noTeam'),
-      value: selectedRequestTeamIds[requestId] ?? '',
-      options: [
-        { value: '', label: t('church.noTeam') },
-        ...churchDetail.teams.map((team) => ({ value: team.id, label: team.name })),
-      ],
-    });
   };
 
   const openMemberTeamPicker = (userId: string, currentValue: string) => {
@@ -934,34 +913,6 @@ export function ChurchSection({ section }: { section: Section }) {
                     <IconSymbol name="ellipsis.circle" size={21} color="#6b7280" />
                   </Pressable>
                 ) : null}
-                {dataUserId &&
-                churchDetail.church.myRole &&
-                churchDetail.church.myRole !== 'super_admin' ? (
-                  <ActionTextButton
-                    onPress={() =>
-                      confirmDestructive(t('church.leaveConfirm'), async () => {
-                        setProcessingKey('leave-church');
-                        try {
-                          await leaveChurch(churchDetail.church.id);
-                          showToast(t('toast.churchLeft'));
-                          router.dismissTo('/churches' as never);
-                        } catch (leaveError) {
-                          showToast(
-                            leaveError instanceof Error ? leaveError.message : t('church.leaveFailed'),
-                          );
-                        } finally {
-                          setProcessingKey(null);
-                        }
-                      })
-                    }
-                    disabled={processingKey === 'leave-church'}
-                    label={t('church.leave')}
-                    action="secondary"
-                    variant="outline"
-                    className="rounded-2xl border-gray-200 px-4 py-3 dark:border-gray-800"
-                    textClassName="font-semibold text-gray-900 dark:text-white"
-                  />
-                ) : null}
                 {canDeleteChurch ? (
                   <DetailActionButton
                     onPress={() =>
@@ -1014,94 +965,6 @@ export function ChurchSection({ section }: { section: Section }) {
 
         {activeTab === 'members' ? (
           <>
-            {churchDetail.church.canManageMembers && churchDetail.pendingJoinRequests.length > 0 ? (
-              <View className="mb-4 rounded-3xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
-                <Text className="mb-3 text-base font-semibold text-gray-900 dark:text-white">
-                  {t('church.pendingRequests')}
-                </Text>
-                {churchDetail.pendingJoinRequests.map((request) => (
-                  <View
-                    key={request.id}
-                    className="mb-3 rounded-2xl border border-gray-200 p-4 dark:border-gray-800"
-                  >
-                    <Text className="font-semibold text-gray-900 dark:text-white">
-                      {request.requester.displayName}
-                    </Text>
-                    <Text className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-                      {request.requester.email ?? t('church.emailHidden')}
-                    </Text>
-
-                    <View className="mt-4 flex-row flex-wrap gap-2">
-                      <ActionTextButton
-                        onPress={() => openRequestTeamPicker(request.id)}
-                        label={
-                          selectedRequestTeamIds[request.id]
-                            ? churchDetail.teams.find((team) => team.id === selectedRequestTeamIds[request.id])?.name ?? t('church.noTeam')
-                            : t('church.noTeam')
-                        }
-                        action="secondary"
-                        variant="outline"
-                        className="rounded-2xl border-gray-200 px-4 py-3 dark:border-gray-800"
-                        textClassName="font-semibold text-gray-900 dark:text-white"
-                      />
-                      <ActionTextButton
-                        onPress={async () => {
-                          setProcessingKey(`approve-${request.id}`);
-                          try {
-                            await approveJoinRequest({
-                              requestId: request.id,
-                              churchId: churchDetail.church.id,
-                              requesterUserId: request.requesterUserId,
-                              teamId: selectedRequestTeamIds[request.id] || null,
-                            });
-                            showToast(t('toast.joinRequestApproved'));
-                          } catch (approveError) {
-                            showToast(
-                              approveError instanceof Error
-                                ? approveError.message
-                                : t('church.approveFailed'),
-                            );
-                          } finally {
-                            setProcessingKey(null);
-                          }
-                        }}
-                        disabled={processingKey === `approve-${request.id}`}
-                        label={t('church.approve')}
-                        className="rounded-2xl bg-primary-500 px-4 py-3"
-                        textClassName="font-semibold text-white dark:text-gray-900"
-                      />
-                      <ActionTextButton
-                        onPress={async () => {
-                          setProcessingKey(`reject-${request.id}`);
-                          try {
-                            await rejectJoinRequest({
-                              requestId: request.id,
-                              churchId: churchDetail.church.id,
-                            });
-                            showToast(t('toast.joinRequestRejected'));
-                          } catch (rejectError) {
-                            showToast(
-                              rejectError instanceof Error
-                                ? rejectError.message
-                                : t('church.rejectFailed'),
-                            );
-                          } finally {
-                            setProcessingKey(null);
-                          }
-                        }}
-                        disabled={processingKey === `reject-${request.id}`}
-                        label={t('church.reject')}
-                        action="secondary"
-                        variant="outline"
-                        className="rounded-2xl border-gray-200 px-4 py-3 dark:border-gray-800"
-                        textClassName="font-semibold text-gray-900 dark:text-white"
-                      />
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-
             {dataUserId ? (
               <ActionTextButton
                 label={t('metadata.myInfo')}

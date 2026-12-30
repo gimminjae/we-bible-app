@@ -25,6 +25,8 @@ import {
 import type { Dashboard } from "@/supabase/functions/_shared/reading/common";
 export type View = {
   path: string;
+  focusChapter?: number;
+  passage?: string;
   year?: number;
   month?: number;
   day?: string;
@@ -53,10 +55,23 @@ export type ChangeResult = {
   recovered?: RecoveredItem[];
   preview?: Look;
 };
-export type ChurchSectionName = "community" | "prayers" | "members";
-export type OpenSection = (section: ChurchSectionName) => Promise<void>;
+export type ChurchSectionName =
+  | "community"
+  | "prayers"
+  | "members"
+  | "accounts"
+  | "bible"
+  | "theme-verse"
+  | "favorites"
+  | "grass"
+  | "mypage";
+export type BibleTarget = { book: number; chapter: number };
+export type OpenSection = (
+  section: ChurchSectionName,
+  target?: BibleTarget,
+) => Promise<void>;
 export type AppContext = {
-  openSection: (section: ChurchSectionName) => void;
+  openSection: (section: ChurchSectionName, target?: BibleTarget) => void;
   data: Dashboard;
   view: View;
   draftRef: React.RefObject<{

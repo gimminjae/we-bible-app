@@ -34,6 +34,7 @@ import {
   resumeSQLiteStateSync,
 } from "@/lib/sqlite-sync-control"
 import {
+  groupIdOf,
   getAppleAuthRedirectUrl,
   getNativeAuthRedirectUrl,
   getUserProvider,
@@ -51,11 +52,6 @@ type AuthContextValue = {
   isLoadingSession: boolean
   isSyncingData: boolean
   lastError: string | null
-  signIn: (email: string, password: string) => Promise<void>
-  signUp: (
-    email: string,
-    password: string,
-  ) => Promise<{ requiresEmailVerification: boolean }>
   signOut: () => Promise<void>
   signInWithOAuth: (provider: SocialProvider) => Promise<void>
   deleteAccount: () => Promise<void>
@@ -129,7 +125,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { refreshSettings } = useAppSettings()
   const [currentUser, setCurrentUser] = useState<User | null>(null)
   const [dataUserId, setDataUserId] = useState<string | null>(null)
-  const [isLoadingSession, setIsLoadingSession] = useState(true)
+  const configured = isSupabaseConfigured()
+  const [isLoadingSession, setIsLoadingSession] = useState(configured)
   const [isSyncingData, setIsSyncingData] = useState(false)
   const [lastError, setLastError] = useState<string | null>(null)
   const syncQueueRef = useRef<Promise<void>>(Promise.resolve())
@@ -137,7 +134,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const bootstrappedUserIdRef = useRef<string | null>(null)
   const initialSessionResolvedRef = useRef(false)
   const mountedRef = useRef(true)
-  const configured = isSupabaseConfigured()
 
   useEffect(() => {
     const actor = currentUser?.id
@@ -160,6 +156,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setCurrentUser(null)
       setDataUserId(null)
       setActiveUserId(null)
+      // The next login may belong to a different person or group.
+      queryClient.clear()
 
       const localDataOwnerUserId = await getLocalDataOwnerUserId(db)
       if (localDataOwnerUserId) {
@@ -181,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         guestResetPromiseRef.current = null
       }
     })
-  }, [db, refreshSettings])
+  }, [db, queryClient, refreshSettings])
 
   const syncAuthenticatedUser = useCallback(
     async (user: User) => {
@@ -199,7 +197,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsSyncingData(true)
 
       try {
-        await bootstrapSupabaseUserData(db, user.id)
+        // Legacy guest data belongs to a personal account. Never import it
+        // automatically into an identity issued by a group administrator.
+        if (!groupIdOf(user)) await bootstrapSupabaseUserData(db, user.id)
         setActiveUserId(user.id)
         await syncUserProfileFromAuthUser(user)
         await refreshSettings()
@@ -294,14 +294,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     mountedRef.current = true
 
-    if (!configured) {
-      setCurrentUser(null)
-      setDataUserId(null)
-      setActiveUserId(null)
-      setIsLoadingSession(false)
-      setIsSyncingData(false)
-      return
-    }
+    if (!configured) return
 
     const supabase = createSupabaseClient()
 
@@ -366,40 +359,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       void supabase.auth.stopAutoRefresh()
     }
   }, [configured])
-
-  const signIn = useCallback(async (email: string, password: string) => {
-    const supabase = createSupabaseClient()
-    setLastError(null)
-    setIsLoadingSession(true)
-    const { error } = await supabase.auth.signInWithPassword({
-      email: email.trim(),
-      password,
-    })
-    if (error) {
-      setIsLoadingSession(false)
-      throw error
-    }
-  }, [])
-
-  const signUp = useCallback(async (email: string, password: string) => {
-    const supabase = createSupabaseClient()
-    setLastError(null)
-    setIsLoadingSession(true)
-    const { data, error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-    })
-    if (error) {
-      setIsLoadingSession(false)
-      throw error
-    }
-    if (!data.session?.user) {
-      setIsLoadingSession(false)
-    }
-    return {
-      requiresEmailVerification: !data.session?.user,
-    }
-  }, [])
 
   const signOut = useCallback(async () => {
     const supabase = createSupabaseClient()
@@ -567,8 +526,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoadingSession,
       isSyncingData,
       lastError,
-      signIn,
-      signUp,
       signOut,
       signInWithOAuth,
       deleteAccount,
@@ -583,10 +540,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoadingSession,
       isSyncingData,
       lastError,
-      signIn,
       signInWithOAuth,
       signOut,
-      signUp,
     ],
   )
 

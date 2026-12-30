@@ -23,6 +23,9 @@ Deno.serve(async (req) => {
     const { action, churchId, ...payload } = JSON.parse(raw);
     if (!/^\d+$/.test(String(churchId))) throw new Error("INVALID_INPUT");
     const actor = data.user.id, church = String(churchId);
+    if (data.user.app_metadata.wb_group_id !== church) {
+      return json({ error: "PERMISSION_DENIED" }, 403);
+    }
     if (action === "init") {
       const file = await storageRpc<StoredAttachment>(
         "reserve",

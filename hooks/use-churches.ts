@@ -1,3 +1,4 @@
+import { groupIdOf } from '@/lib/supabase';
 import { useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -53,15 +54,16 @@ function requireUserId(userId: string | null) {
 }
 
 export function useMyChurches() {
-  const { dataUserId, isConfigured } = useAuth();
+  const { dataUserId, isConfigured, currentUser } = useAuth();
+  const group = groupIdOf(currentUser);
   const query = useCustomQuery({
     queryKey: dataUserId ? churchKeys.my(dataUserId) : ['churches', 'my', 'guest'],
     queryFn: () => fetchMyChurches(requireUserId(dataUserId)),
-    enabled: Boolean(isConfigured && dataUserId),
+    enabled: Boolean(group && isConfigured && dataUserId),
   });
 
   return {
-    churches: query.data ?? [],
+    churches: query.data?.filter(row => row.id === group) ?? [],
     ...query,
   };
 }
@@ -84,15 +86,16 @@ export function useChurchSearch(keyword: string) {
 }
 
 export function useMySharedPlans() {
-  const { dataUserId, isConfigured } = useAuth();
+  const { dataUserId, isConfigured, currentUser } = useAuth();
+  const group = groupIdOf(currentUser);
   const query = useCustomQuery({
     queryKey: dataUserId ? churchKeys.mySharedPlans(dataUserId) : ['churches', 'my-shared-plans', 'guest'],
     queryFn: () => fetchMySharedPlans(requireUserId(dataUserId)),
-    enabled: Boolean(isConfigured && dataUserId),
+    enabled: Boolean(group && isConfigured && dataUserId),
   });
 
   return {
-    sharedPlans: query.data ?? [],
+    sharedPlans: query.data?.filter(row => row.churchId === group) ?? [],
     ...query,
   };
 }

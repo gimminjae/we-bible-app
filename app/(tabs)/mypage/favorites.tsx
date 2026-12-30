@@ -12,8 +12,7 @@ import { setPendingBibleNavigation } from "@/utils/bible-storage"
 import { copyToClipboard } from "@/utils/clipboard"
 import { getAllFavorites, removeFavorites } from "@/utils/favorite-verses-db"
 import { useI18n } from "@/utils/i18n"
-import { useFocusEffect } from 'expo-router';
-import { useRouter } from "expo-router"
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useSQLiteContext } from "expo-sqlite"
 import { useCallback, useState } from "react"
 import { Alert, Pressable, ScrollView, Text, View } from "react-native"
@@ -73,7 +72,7 @@ export default function FavoriteListScreen() {
     return () => {
       active = false
     }
-  }, [currentUser, db, isAccountDataPending, isConfigured])
+  }, [db, isAccountDataPending])
 
   useFocusEffect(load)
 
@@ -88,7 +87,7 @@ export default function FavoriteListScreen() {
               bookCode: item.bookCode,
               chapter: item.chapter,
             })
-            router.replace("/(tabs)")
+            router.replace("/bible")
           },
         },
       ])

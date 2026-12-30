@@ -6,6 +6,11 @@ import { WardrobeLink } from "./wardrobe";
 import { CommentStatsLink } from "./comment-stats";
 import {
   BookOpen,
+  Sprout,
+  Bookmark,
+  Goal,
+  UserRound,
+  UserRoundPlus,
   CalendarDays,
   MessageCircle,
   MessagesSquare,
@@ -157,7 +162,8 @@ export function ChurchLinks({
         <HeartHandshake size={19} /> {tr("기도")}
       </button>
       <button onClick={() => openSection("members")}>
-        <UsersRound size={19} /> {manage ? tr("가입 관리") : tr("회원")}
+        <UsersRound size={19} />{" "}
+        {manage ? (tr.en ? "Members" : "회원 관리") : tr("회원")}
       </button>
     </div>
   );
@@ -172,6 +178,8 @@ export function Home() {
   const hasMission = readings.length > 0;
   const chapters = chaptersOf(readings),
     complete = chapters.filter((c) => d.completed.includes(c.key)).length;
+  const target =
+    chapters.find((c) => !d.completed.includes(c.key)) ?? chapters[0];
   const blocked = d.years.find((y) => y.year === d.year)?.closed && !d.me.admin;
   const team = d.teams.find((t) => t.id === d.me.department_id);
   return (
@@ -211,9 +219,17 @@ export function Home() {
                 <CalendarDays size={19} />
                 {tr("오늘 읽을 말씀")}
               </h2>
-              <strong className="dailyTitle">
-                {passageLabel(tr, readings)}
-              </strong>
+              <button
+                className="dailyTitle openPassage"
+                onClick={() =>
+                  openSection("bible", {
+                    book: target.book,
+                    chapter: target.chapter,
+                  })
+                }
+              >
+                {passageLabel(tr, readings)} <ChevronRight size={18} />
+              </button>
               <p className="muted">
                 {tr(
                   "{0}장 완료 · {1}장 남음",
@@ -256,11 +272,41 @@ export function Home() {
           </div>
         </div>
       </section>
-      <WardrobeLink />
+      <div className="card wordTools">
+        <button onClick={() => openSection("bible")}>
+          <BookOpen />
+          {tr.en ? "Bible" : "성경 읽기"}
+        </button>
+        <button onClick={() => openSection("theme-verse")}>
+          <Goal />
+          {tr.en ? "Theme verse" : "푯대말씀"}
+        </button>
+        <button onClick={() => openSection("favorites")}>
+          <Bookmark />
+          {tr.en ? "Saved verses" : "관심 구절"}
+        </button>
+        <button onClick={() => openSection("grass")}>
+          <Sprout />
+          {tr.en ? "Activity" : "잔디"}
+        </button>
+      </div>
       <ChurchLinks
         openSection={openSection}
         manage={d.me.church_role !== "member"}
       />
+      <WardrobeLink />
+      <div className="accountTools">
+        <button onClick={() => openSection("mypage")}>
+          <UserRound size={17} />
+          {tr.en ? "My page" : "마이페이지"}
+        </button>
+        {d.me.church_role === "super_admin" && (
+          <button onClick={() => openSection("accounts")}>
+            <UserRoundPlus size={17} />
+            {tr.en ? "Member accounts" : "단체 계정 관리"}
+          </button>
+        )}
+      </div>
       {d.year < 2027 && d.years.some((y) => y.year === 2027) && (
         <button
           className="card pad interactive mt-4 w-full between text-left gap-3"

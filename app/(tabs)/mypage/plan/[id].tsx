@@ -26,7 +26,7 @@ import {
 } from "@/utils/plan-db"
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router"
 import { useSQLiteContext, type SQLiteDatabase } from "expo-sqlite"
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Alert,
@@ -165,7 +165,7 @@ export default function PlanDetailScreen() {
     return () => {
       active = false
     }
-  }, [currentUser, db, isAccountDataPending, isConfigured, planId])
+  }, [db, isAccountDataPending, planId])
 
   useFocusEffect(load)
 
@@ -195,7 +195,7 @@ export default function PlanDetailScreen() {
   const handleChapterLongPress = useCallback(
     async (bookCode: string, chapter: number) => {
       await setPendingBibleNavigation(db, { bookCode, chapter })
-      router.replace("/(tabs)")
+      router.replace("/bible")
     },
     [db, router],
   )
@@ -408,6 +408,7 @@ export default function PlanDetailScreen() {
 
       {chapterModalBookIndex !== null && plan && (
         <ChapterEditDrawer
+          key={chapterModalBookIndex}
           visible={chapterModalBookIndex !== null}
           onClose={() => setChapterModalBookIndex(null)}
           plan={plan}
@@ -448,12 +449,6 @@ function ChapterEditDrawer({
 }: ChapterEditDrawerProps) {
   const [localStatus, setLocalStatus] = useState<GoalStatus>(plan.goalStatus.map((row) => [...row]))
   const { isLoading, runWithLoading } = useLoading()
-
-  useEffect(() => {
-    if (visible && plan) {
-      setLocalStatus(plan.goalStatus.map((row) => [...row]))
-    }
-  }, [visible, plan, bookIndex])
 
   const book = BIBLE_BOOKS[bookIndex]
   if (!book) return null

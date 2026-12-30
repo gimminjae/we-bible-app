@@ -11,7 +11,7 @@ import { balance } from "@/supabase/functions/_shared/reading/avatar";
 import { useState } from "react";
 import {
   Sparkles,
-  LogOut,
+  Settings2,
   CalendarDays,
   Users,
   History,
@@ -260,8 +260,8 @@ export function Profile() {
           <ChevronRight />
         </button>
         <button className="listrow" onClick={exit}>
-          <LogOut size={18} />
-          {tr("공동체 목록으로")}
+          <Settings2 size={18} />
+          {tr.en ? "Account settings" : "계정 설정"}
         </button>
       </div>
       <Logs />
@@ -397,9 +397,14 @@ export function Admin() {
   return (
     <>
       <Title title={tr("관리")}>
+        {d.me.church_role === "super_admin" && (
+          <button className="chip" onClick={() => openSection("accounts")}>
+            {tr.en ? "Accounts" : "계정 발급"} <ChevronRight size={15} />
+          </button>
+        )}
         {d.me.church_role !== "member" && (
           <button className="chip" onClick={() => openSection("members")}>
-            <Users size={16} /> {tr("가입 관리")} <ChevronRight size={15} />
+            <Users size={16} /> {tr.en ? "Members" : "회원 관리"} <ChevronRight size={15} />
           </button>
         )}
       </Title>

@@ -60,5 +60,13 @@ export function getUserDisplayName(user: User | null) {
 
 export function getUserAccountLabel(user: User | null) {
   if (!user) return null;
+  if (groupIdOf(user)) return [groupIdOf(user), user.app_metadata.wb_login_name].join(' · ');
   return user.email ?? getUserDisplayName(user) ?? null;
+}
+
+// Only server-owned Auth metadata identifies a group. Never infer scope from
+// a profile, a deep link, a membership list or the last account on this device.
+export function groupIdOf(user: User | null): string | null {
+  const id = user?.app_metadata?.wb_group_id;
+  return typeof id === 'string' && /^[1-9][0-9]{0,18}$/.test(id) ? id : null;
 }

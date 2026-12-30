@@ -109,15 +109,15 @@ export async function initGrassTable(db: SQLiteDatabase): Promise<void> {
   await ensureLocalGrassTable(db);
 }
 
-export async function getGrassData(db: SQLiteDatabase): Promise<GrassDataMap> {
+export async function getGrassData(db: SQLiteDatabase, includeGroup = false): Promise<GrassDataMap> {
   const userId = getActiveUserId();
   if (userId) {
     const supabase = createSupabaseClient();
-    const { data, error } = await supabase
-      .from(GRASS_TABLE)
-      .select('date, data')
-      .eq('user_id', userId);
-
+    const [{ data, error }, group] = await Promise.all([
+      supabase.from(GRASS_TABLE).select('date, data').eq('user_id', userId),
+      includeGroup ? supabase.rpc('wb_reading_grass') : null,
+    ]);
+    if (group?.error) throw toSupabaseError(group.error);
     if (error) throw toSupabaseError(error);
 
     const map: GrassDataMap = {};
@@ -126,6 +126,16 @@ export async function getGrassData(db: SQLiteDatabase): Promise<GrassDataMap> {
       const date = String(row.date ?? '');
       if (!date || date === GRASS_META_ROW_DATE) continue;
       map[date] = parseGrassValue(date, row.data);
+    }
+    // Overlay group events without writing them into a personal plan. A
+    // chapter checked in both places still fills only one square for that day.
+    for (const { day, book, chapters } of (group?.data ?? []) as { day: string; book: number; chapters: number[] }[]) {
+      const bookCode = PLAN_BOOKS[book - 1]?.bookCode;
+      if (!bookCode) continue;
+      const target = map[day] ??= { date: day, data: [], fillYn: false };
+      const entry = target.data.find(item => item.bookCode === bookCode);
+      if (entry) entry.readChapter = [...new Set([...entry.readChapter, ...chapters])].sort((a, b) => a - b);
+      else target.data.push({ bookCode, readChapter: chapters });
     }
     return map;
   }

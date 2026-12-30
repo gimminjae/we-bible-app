@@ -206,6 +206,13 @@ function ChapterGrid({
     });
     return () => cancelAnimationFrame(frame);
   }, [jump, sheet.id, setJump, jumpTo]);
+  useEffect(() => {
+    if (!view.passage || !view.focusChapter || !view.book) return;
+    const frame = requestAnimationFrame(() =>
+      doc.getElementById("from-reader")?.scrollIntoView({ block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [doc, view.passage, view.focusChapter, view.book]);
   const locked =
     sheet.archived || !canWrite(d) || date.slice(0, 4) !== String(d.year);
   const times = (id: number, n: number) => {
@@ -403,6 +410,11 @@ function ChapterGrid({
                         >
                           <button
                             disabled={busy || locked}
+                            id={
+                              view.book === b.id && view.focusChapter === n
+                                ? "from-reader"
+                                : undefined
+                            }
                             className={t ? "read" : ""}
                             data-pending={extra > 0}
                             aria-label={
@@ -611,7 +623,11 @@ export function Reading() {
             <Progress row={sheet || d.ownerStats} />
           </section>
           {sheet ? (
-            <ChapterGrid key={sheet.id} sheet={sheet} editor={editor} />
+            <ChapterGrid
+              key={sheet.id + (view.passage ?? "")}
+              sheet={sheet}
+              editor={editor}
+            />
           ) : (
             <div className="cols">
               {d.sheets.map((s) => (

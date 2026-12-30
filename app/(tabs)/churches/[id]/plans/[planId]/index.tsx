@@ -378,7 +378,7 @@ export default function ChurchPlanDetailScreen() {
         }}
         onChapterLongPress={async (bookCode, chapter) => {
           await setPendingBibleNavigation(db, { bookCode, chapter });
-          router.replace('/(tabs)');
+          router.replace('/bible');
         }}
       />
     </SafeAreaView>
